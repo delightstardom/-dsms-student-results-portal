@@ -17,25 +17,81 @@ document.addEventListener("DOMContentLoaded", function () {
     // ==========================================
 
     const teacherAssignments = {
+
+        "KG ONE": "Mrs Samuel",
+        "KG TWO": "Mrs Samuel",
+        "KG 1": "Mrs Samuel",
         "KG 2": "Mrs Samuel",
+
+        "NURSERY ONE": "Mrs Samuel",
         "NURSERY 1": "Mrs Samuel",
+
+        "NURSERY TWO": "Miss Eniola",
         "NURSERY 2": "Miss Eniola",
+
+        "PRIMARY ONE": "Miss Eniola",
         "PRIMARY 1": "Miss Eniola",
+
+        "PRIMARY TWO": "Miss Esther",
         "PRIMARY 2": "Miss Esther",
+
+        "PRIMARY FOUR": "Miss Keji",
         "PRIMARY 4": "Miss Keji",
+
         "JSS1": "Miss Esther",
         "JSS 1": "Miss Esther",
+
         "JSS2": "Mr Alabi",
         "JSS 2": "Mr Alabi",
+
         "JSS3": "Mr Alabi",
         "JSS 3": "Mr Alabi",
+
         "SSS1": "Mr Afeez",
         "SSS 1": "Mr Afeez",
+
         "SSS2": "Mr Sodiq",
         "SSS 2": "Mr Sodiq",
+        "SSS TWO": "Mr Sodiq",
+
         "SSS3": "Mr Sodiq",
-        "SSS 3": "Mr Sodiq"
+        "SSS 3": "Mr Sodiq",
+        "SSS THREE": "Mr Sodiq"
     };
+
+    // ==========================================
+    // NORMALISE CLASS NAME
+    // ==========================================
+
+    function getClassKey(name) {
+
+        return String(name || "")
+            .normalize("NFKC")
+            .trim()
+            .toUpperCase()
+            .replace(/[_-]+/g, " ")
+            .replace(/\s+/g, " ")
+            .replace(/\s*(\d+)\s*$/, "$1");
+    }
+
+    // ==========================================
+    // GET CLASS TEACHER SIGNATURE
+    // ==========================================
+
+    function getTeacherSignature(className) {
+
+        const classKey = getClassKey(className);
+
+        const signature = teacherAssignments[classKey] || "";
+
+        console.log("DSMS Student Signature Lookup:", {
+            studentClass: className,
+            normalizedClass: classKey,
+            teacherSignature: signature || "NOT FOUND"
+        });
+
+        return signature;
+    }
 
     // ==========================================
     // MESSAGES
@@ -71,14 +127,6 @@ document.addEventListener("DOMContentLoaded", function () {
         return Number.isFinite(number)
             ? number.toFixed(2).replace(/\.00$/, "")
             : "-";
-    }
-
-    function getClassKey(name) {
-
-        return String(name || "")
-            .trim()
-            .toUpperCase()
-            .replace(/\s+/g, " ");
     }
 
     // ==========================================
@@ -239,7 +287,7 @@ document.addEventListener("DOMContentLoaded", function () {
             student.class_name || "-";
 
         // ======================================
-        // KEEP APPROVED FULL-TERM RESULTS ONLY
+        // APPROVED FULL-TERM RESULTS ONLY
         // ======================================
 
         allResults = allResults.filter(result =>
@@ -248,18 +296,17 @@ document.addEventListener("DOMContentLoaded", function () {
         );
 
         // ======================================
-        // BUILD AVAILABLE ACADEMIC PERIODS
+        // BUILD ACADEMIC PERIODS
         // ======================================
 
         const periodMap = new Map();
 
         allResults.forEach(result => {
 
-            const key =
-                JSON.stringify([
-                    result.academic_session,
-                    result.term
-                ]);
+            const key = JSON.stringify([
+                result.academic_session,
+                result.term
+            ]);
 
             if (!periodMap.has(key)) {
 
@@ -442,7 +489,8 @@ document.addEventListener("DOMContentLoaded", function () {
                 period.academic_session + " | " + period.term;
 
             $("studentPosition").textContent =
-    data[0]?.class_position || "Pending";
+                data[0]?.class_position || "Not Available";
+
             // ==================================
             // SUBJECT TABLE
             // ==================================
@@ -486,18 +534,21 @@ document.addEventListener("DOMContentLoaded", function () {
                 getPrincipalComment(average);
 
             // ==================================
-            // TEACHER SIGNATURE
+            // CLASS TEACHER SIGNATURE
             // ==================================
 
-            const classKey = getClassKey(student.class_name);
+            const teacherSignature =
+                getTeacherSignature(student.class_name);
 
             $("teacherSignature").textContent =
-                teacherAssignments[classKey] || "Signature pending";
+                teacherSignature || "Teacher assignment not found";
 
             // ==================================
             // RESUMPTION DATE
             // ==================================
-$("resumptionDate").textContent = "Monday, 4th January, 2027";
+
+            $("resumptionDate").textContent =
+                "Monday, 4th January, 2027";
 
             // ==================================
             // DISPLAY REPORT

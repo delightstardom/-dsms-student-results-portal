@@ -25,26 +25,35 @@ document.addEventListener("DOMContentLoaded", async function () {
     // TEACHER SIGNATURE ASSIGNMENTS
     // ==================================================
 
-    const teacherAssignments = {
-        "KG 2": "M. Samuel",
-        "NURSERY 1": "M. Samuel",
-        "NURSERY 2": "E. Eniola",
-        "PRIMARY 1": "E. Eniola",
-        "PRIMARY 2": "E. Esther",
-        "JSS1": "E. Esther",
-        "JSS 1": "E. Esther",
-        "PRIMARY 4": "K. Keji",
-        "JSS2": "A. Alabi",
-        "JSS 2": "A. Alabi",
-        "JSS3": "A. Alabi",
-        "JSS 3": "A. Alabi",
-        "SSS1": "A. Afeez",
-        "SSS 1": "A. Afeez",
-        "SSS2": "S. Sodiq",
-        "SSS 2": "S. Sodiq",
-        "SSS3": "S. Sodiq",
-        "SSS 3": "S. Sodiq"
-    };
+const teacherAssignments = {
+    // KG AND NURSERY
+    "KG ONE": "M. Samuel",
+    "KG TWO": "M. Samuel",
+    "NURSERY ONE": "M. Samuel",
+    "NURSERY TWO": "E. Eniola",
+
+    // PRIMARY
+    "PRIMARY ONE": "E. Eniola",
+    "PRIMARY TWO": "E. Esther",
+    "PRIMARY FOUR": "K. Keji",
+
+    // JUNIOR SECONDARY
+    "JSS1": "E. Esther",
+    "JSS 1": "E. Esther",
+    "JSS2": "A. Alabi",
+    "JSS 2": "A. Alabi",
+    "JSS3": "A. Alabi",
+    "JSS 3": "A. Alabi",
+
+    // SENIOR SECONDARY
+    "SSS1": "A. Afeez",
+    "SSS 1": "A. Afeez",
+    "SSS2": "S. Sodiq",
+    "SSS 2": "S. Sodiq",
+    "SSS3": "S. Sodiq",
+    "SSS 3": "S. Sodiq"
+};
+
 
     function getClassKey(name) {
         return String(name || "")

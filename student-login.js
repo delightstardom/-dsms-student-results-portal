@@ -1,12 +1,4 @@
 
-// ======================================================
-// DELIGHT STARDOM MODEL SCHOOL
-// STUDENT LOGIN MODULE
-// UPDATED VERSION - DECEMBER 2026
-// UPPERCASE LETTER PASSWORD
-// CLEAR LOGIN AND RESULT STATUS MESSAGES
-// ======================================================
-
 document.addEventListener("DOMContentLoaded", () => {
 
     const db = window.dsmsSupabase;
@@ -17,20 +9,10 @@ document.addEventListener("DOMContentLoaded", () => {
     const loginButton = document.getElementById("loginButton");
     const message = document.getElementById("message");
 
-    // --------------------------------------------------
-    // DISPLAY MESSAGE
-    // --------------------------------------------------
-
     function showMessage(text, type = "error") {
-        if (!message) return;
-
         message.textContent = text;
         message.className = "message " + type;
     }
-
-    // --------------------------------------------------
-    // CHECK REQUIRED HTML ELEMENTS
-    // --------------------------------------------------
 
     if (
         !loginForm ||
@@ -43,24 +25,13 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
     }
 
-    // --------------------------------------------------
-    // CHECK SUPABASE CONNECTION
-    // --------------------------------------------------
-
     if (!db) {
-        showMessage(
-            "Results server connection is unavailable. Please try again later.",
-            "error"
-        );
-
+        showMessage("Database connection is unavailable.", "error");
         loginButton.disabled = true;
         return;
     }
 
-    // --------------------------------------------------
-    // PASSWORD: UPPERCASE LETTERS ONLY
-    // --------------------------------------------------
-
+    // UPPERCASE LETTERS ONLY
     studentPinInput.type = "text";
     studentPinInput.autocomplete = "off";
     studentPinInput.setAttribute("pattern", "[A-Z]+");
@@ -70,30 +41,63 @@ document.addEventListener("DOMContentLoaded", () => {
     );
 
     studentPinInput.addEventListener("input", () => {
-
         studentPinInput.value = studentPinInput.value
             .toUpperCase()
             .replace(/[^A-Z]/g, "");
-
     });
 
-    // --------------------------------------------------
-    // LOGIN PROCESS
-    // --------------------------------------------------
+    // READ THE ACTUAL EDGE FUNCTION ERROR
+    async function readServerError(error) {
+
+        console.error("Supabase function error:", error);
+
+        if (error && error.context) {
+
+            try {
+
+                const response = error.context;
+
+                if (typeof response.json === "function") {
+
+                    const serverData = await response.clone().json();
+
+                    console.error("Server response:", serverData);
+
+                    if (serverData.message) {
+                        return serverData.message;
+                    }
+
+                    if (serverData.error) {
+                        return serverData.error;
+                    }
+
+                    if (serverData.code) {
+                        return "Server error code: " + serverData.code;
+                    }
+                }
+
+            } catch (readError) {
+                console.error("Could not read server response:", readError);
+            }
+        }
+
+        if (
+            error &&
+            error.message &&
+            !error.message.toLowerCase().includes("failed to send")
+        ) {
+            return error.message;
+        }
+
+        return "Unable to reach the results server. Please check your internet connection and try again.";
+    }
 
     loginForm.addEventListener("submit", async (event) => {
 
         event.preventDefault();
 
-        const student_id = studentIdInput.value
-            .trim()
-            .toUpperCase();
-
+        const student_id = studentIdInput.value.trim().toUpperCase();
         const pin = studentPinInput.value.trim();
-
-        // ----------------------------------------------
-        // VALIDATE INPUT
-        // ----------------------------------------------
 
         if (!student_id || !/^[A-Z]+$/.test(pin)) {
 
@@ -105,101 +109,64 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
-        // ----------------------------------------------
-        // PREVENT MULTIPLE LOGIN REQUESTS
-        // ----------------------------------------------
-
         loginButton.disabled = true;
         loginButton.textContent = "VERIFYING...";
 
-        showMessage(
-            "Verifying your login details...",
-            "status"
-        );
+        showMessage("Verifying your login details...", "status");
 
         try {
-
-            // ------------------------------------------
-            // CALL LOGIN EDGE FUNCTION
-            // ------------------------------------------
 
             const { data, error } = await db.functions.invoke(
                 "bright-service",
                 {
                     body: {
                         action: "student_login",
-                        student_id: student_id,
-                        pin: pin
+                        student_id,
+                        pin
                     }
                 }
             );
 
-            // ------------------------------------------
-            // SERVER / NETWORK ERROR
-            // ------------------------------------------
-
             if (error) {
-
-                console.error("Bright-service error:", error);
-
-                throw new Error(
-                    "Unable to contact the results server. Please check your internet connection and try again."
-                );
+                throw new Error(await readServerError(error));
             }
-
-            // ------------------------------------------
-            // CHECK RESPONSE
-            // ------------------------------------------
 
             if (!data) {
-
                 throw new Error(
-                    "The results server returned an empty response. Please try again."
+                    "The results server returned an empty response."
                 );
             }
-
-            // ------------------------------------------
-            // HANDLE LOGIN AND RESULT STATUS
-            // ------------------------------------------
 
             if (data.success !== true || !data.student) {
 
                 const code = data.code || "";
 
-                let errorMessage = data.message || "";
-
                 if (code === "RESULT_PENDING_APPROVAL") {
+                    throw new Error(
+                        "Your result is awaiting approval. Please check again later."
+                    );
+                }
 
-                    errorMessage =
-                        "Your result is awaiting approval. Please check again later.";
+                if (code === "RESULT_NOT_GENERATED") {
+                    throw new Error(
+                        "Your result has not yet been generated. Please check again later."
+                    );
+                }
 
-                } else if (code === "RESULT_NOT_GENERATED") {
-
-                    errorMessage =
-                        "Your result has not yet been generated. Please check again later.";
-
-                } else if (
+                if (
                     code === "INVALID_LOGIN" ||
                     code === "INVALID_CREDENTIALS" ||
                     code === "STUDENT_NOT_FOUND"
                 ) {
-
-                    errorMessage =
-                        "Incorrect Student ID or password. Please check your details.";
-
-                } else if (!errorMessage) {
-
-                    errorMessage =
-                        "Login could not be completed. Please try again.";
-
+                    throw new Error(
+                        "Incorrect Student ID or password. Please check your details."
+                    );
                 }
 
-                throw new Error(errorMessage);
+                throw new Error(
+                    data.message || "Login could not be completed."
+                );
             }
-
-            // ------------------------------------------
-            // SAVE STUDENT SESSION
-            // ------------------------------------------
 
             sessionStorage.setItem(
                 "dsmsStudent",
@@ -211,10 +178,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 JSON.stringify(data.results || [])
             );
 
-            // ------------------------------------------
-            // SUCCESS
-            // ------------------------------------------
-
             showMessage(
                 "Login successful. Opening your dashboard...",
                 "success"
@@ -224,10 +187,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
         } catch (error) {
 
-            // ------------------------------------------
-            // DISPLAY ERROR
-            // ------------------------------------------
-
             console.error("Student login error:", error);
 
             showMessage(
@@ -235,13 +194,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 "error"
             );
 
-            // ------------------------------------------
-            // ENABLE LOGIN BUTTON AGAIN
-            // ------------------------------------------
-
             loginButton.disabled = false;
             loginButton.textContent = "STUDENT LOGIN";
-
         }
 
     });

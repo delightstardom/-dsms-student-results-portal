@@ -22,6 +22,7 @@ h2{color:#10264b;margin-bottom:18px}
 .stat h3{font-size:24px;color:#10264b;margin-top:8px}
 .filters{display:grid;grid-template-columns:2fr 1fr auto;gap:12px;margin:20px 0}
 input,select{width:100%;padding:12px;border:1px solid #ccd3df;border-radius:6px;font-size:14px}
+label{display:block;margin:13px 0 6px;font-weight:bold;font-size:13px;color:#10264b}
 button,.btn{padding:11px 16px;border:0;border-radius:6px;background:#10264b;color:white;font-weight:bold;cursor:pointer;text-decoration:none;font-size:13px}
 button:disabled{opacity:.5;cursor:not-allowed}
 .gold{background:#b88922}
@@ -35,15 +36,22 @@ th{background:#10264b;color:white}
 .status{padding:5px 9px;border-radius:15px;font-size:11px;font-weight:bold}
 .active{background:#e7f6ec;color:#176b35}
 .inactive{background:#fdecec;color:#a52828}
-.deleted{background:#fff0d1;color:#8a5b00}
 .actions{display:flex;gap:6px;flex-wrap:wrap}
 .actions button{padding:8px 10px}
-.message{margin-top:15px;padding:12px;border-radius:6px;display:none;line-height:1.5;font-size:13px}
+.message{margin:15px 0;padding:12px;border-radius:6px;display:none;line-height:1.5;font-size:13px;white-space:pre-wrap}
 .error{display:block;background:#fdecec;color:#a52828}
 .success{display:block;background:#e7f6ec;color:#176b35}
+.info{display:block;background:#eaf1ff;color:#10264b}
 footer{text-align:center;padding:25px;color:#667085;font-size:12px}
 .hidden{display:none!important}
-@media(max-width:650px){.filters{grid-template-columns:1fr}.topbar{align-items:flex-start}}
+.edit-buttons{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.edit-buttons button{min-width:130px}
+small{display:block;margin-top:7px;color:#667085}
+@media(max-width:650px){
+.filters{grid-template-columns:1fr}
+.topbar{align-items:flex-start}
+.panel{padding:17px}
+}
 </style>
 </head>
 
@@ -57,92 +65,112 @@ footer{text-align:center;padding:25px;color:#667085;font-size:12px}
 <main>
 
 <div class="panel">
-<div class="topbar">
-<h2>All Students</h2>
-<a href="adml.html" class="btn">Back to Dashboard</a>
-</div>
+    <div class="topbar">
+        <h2>All Students</h2>
+        <a href="adml.html" class="btn">Back to Dashboard</a>
+    </div>
 
-<div class="stats">
-<div class="stat"><p>Active Students</p><h3 id="activeCount">--</h3></div>
-<div class="stat"><p>Inactive Students</p><h3 id="inactiveCount">--</h3></div>
-<div class="stat"><p>Deleted Students</p><h3 id="deletedCount">--</h3></div>
-<div class="stat"><p>Total Students</p><h3 id="totalCount">--</h3></div>
-</div>
+    <div class="stats">
+        <div class="stat"><p>Active Students</p><h3 id="activeCount">--</h3></div>
+        <div class="stat"><p>Inactive Students</p><h3 id="inactiveCount">--</h3></div>
+        <div class="stat"><p>Deleted Students</p><h3 id="deletedCount">--</h3></div>
+        <div class="stat"><p>Total Students</p><h3 id="totalCount">--</h3></div>
+    </div>
 </div>
 
 <div class="panel">
+    <div class="topbar">
+        <h2>Student Records</h2>
+        <div>
+            <a href="register-student.html" class="btn">+ Register Student</a>
+            <a href="recycle-bin.html" class="btn gold">Recycle Bin</a>
+        </div>
+    </div>
 
-<div class="topbar">
-<h2>Student Records</h2>
-<div>
-<a href="register-student.html" class="btn">+ Register Student</a>
-<a href="recycle-bin.html" class="btn gold">Recycle Bin</a>
+    <div class="filters">
+        <input id="searchInput" type="search" placeholder="Search Student ID or name">
+        <select id="classFilter">
+            <option value="">All Classes</option>
+        </select>
+        <button type="button" id="refreshButton">Refresh</button>
+    </div>
+
+    <div id="message" class="message" role="status" aria-live="polite"></div>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>S/N</th>
+                    <th>Student ID</th>
+                    <th>Full Name</th>
+                    <th>Class</th>
+                    <th>Sex</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="studentsTable">
+                <tr><td colspan="7">Loading students...</td></tr>
+            </tbody>
+        </table>
+    </div>
 </div>
-</div>
-
-<div class="filters">
-<input id="searchInput" type="search" placeholder="Search Student ID or name">
-<select id="classFilter">
-<option value="">All Classes</option>
-</select>
-<button id="refreshButton">Refresh</button>
-</div>
-
-<div id="message" class="message"></div>
-
-<div class="table-wrap">
-<table>
-<thead>
-<tr>
-<th>S/N</th>
-<th>Student ID</th>
-<th>Full Name</th>
-<th>Class</th>
-<th>Sex</th>
-<th>Status</th>
-<th>Actions</th>
-</tr>
-</thead>
-<tbody id="studentsTable">
-<tr><td colspan="7">Loading students...</td></tr>
-</tbody>
-</table>
-</div>
-
-</div>
-
-<!-- EDIT STUDENT -->
 
 <div class="panel hidden" id="editPanel">
-<h2>Edit Student Details</h2>
+    <h2>Edit Student Details</h2>
 
-<form id="editForm">
-<input type="hidden" id="editUuid">
+    <form id="editForm" novalidate>
+        <input type="hidden" id="editUuid">
 
-<label>Student ID</label>
-<input id="editStudentId" required>
+        <label for="editStudentId">Student ID</label>
+        <input id="editStudentId" type="text" required>
 
-<label>Full Name</label>
-<input id="editFullName" required>
+        <label for="editFullName">Full Name</label>
+        <input id="editFullName" type="text" required>
 
-<label>Class</label>
-<input id="editClassName" required>
+        <label for="editClassName">Class</label>
+        <input id="editClassName" type="text" required>
 
-<label>Sex</label>
-<select id="editSex" required>
-<option value="Male">Male</option>
-<option value="Female">Female</option>
-</select>
+        <label for="editSex">Sex</label>
+        <select id="editSex" required>
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+        </select>
 
-<label>Status</label>
-<select id="editStatus" required>
-<option value="active">Active</option>
-<option value="inactive">Inactive</option>
-</select>
+        <label for="editStatus">Status</label>
+        <select id="editStatus" required>
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+        </select>
 
-<button type="submit" id="updateButton">Save Changes</button>
-<button type="button" class="grey" id="cancelEdit">Cancel</button>
-</form>
+        <label for="editPin">New Student PIN (Optional)</label>
+        <input
+            type="password"
+            id="editPin"
+            inputmode="numeric"
+            maxlength="12"
+            autocomplete="new-password"
+            placeholder="Leave blank to keep current PIN"
+        >
+
+        <label for="editConfirmPin">Confirm New PIN</label>
+        <input
+            type="password"
+            id="editConfirmPin"
+            inputmode="numeric"
+            maxlength="12"
+            autocomplete="new-password"
+            placeholder="Confirm new PIN"
+        >
+
+        <small>Leave both PIN fields blank if you do not want to change the student's PIN.</small>
+
+        <div class="edit-buttons">
+            <button type="button" id="updateButton">Save Changes</button>
+            <button type="button" class="grey" id="cancelEdit">Cancel</button>
+        </div>
+    </form>
 </div>
 
 </main>

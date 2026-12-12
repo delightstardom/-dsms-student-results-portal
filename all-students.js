@@ -1,11 +1,14 @@
 
-// ==============================================
-// DSMS RESULTS PORTAL
+// =====================================================
+// DELIGHT STARDOM MODEL SCHOOL
 // ALL STUDENTS MANAGEMENT
-// BCRYPT PIN UPDATE - SAFE DELETE AND RESTORE
-// ==============================================
+// EDIT STUDENT + BCRYPT PIN UPDATE
+// ACTIVATE / DEACTIVATE + SAFE DELETE
+// =====================================================
 
 document.addEventListener("DOMContentLoaded", async function () {
+
+    "use strict";
 
     const db = window.dsmsSupabase;
     const $ = id => document.getElementById(id);
@@ -13,38 +16,76 @@ document.addEventListener("DOMContentLoaded", async function () {
     const table = $("studentsTable");
     const message = $("message");
     const editForm = $("editForm");
+    const updateButton = $("updateButton");
 
     let students = [];
+    let saving = false;
 
-    function showMessage(text, type) {
+    // =================================================
+    // MESSAGE
+    // =================================================
+
+    function showMessage(text, type = "info") {
         if (!message) return;
+
         message.textContent = text;
         message.className = "message " + type;
+
+        message.scrollIntoView({
+            behavior: "smooth",
+            block: "nearest"
+        });
     }
 
+    function clearMessage() {
+        if (!message) return;
+        message.textContent = "";
+        message.className = "message";
+    }
+
+    // =================================================
+    // SAFE HTML
+    // =================================================
+
     function escapeHTML(value) {
-        return String(value ?? "").replace(/[&<>"']/g, c => ({
+        return String(value ?? "").replace(/[&<>"']/g, character => ({
             "&": "&amp;",
             "<": "&lt;",
             ">": "&gt;",
             '"': "&quot;",
             "'": "&#39;"
-        })[c]);
+        })[character]);
     }
 
     function statusBadge(status) {
         const css = status === "active" ? "active" : "inactive";
-        return `<span class="status ${css}">${escapeHTML(status)}</span>`;
+
+        return `<span class="status ${css}">${escapeHTML(status || "unknown")}</span>`;
     }
 
-    if (!db || !table || !editForm) {
-        showMessage("Required page elements or Supabase connection are missing.", "error");
+    // =================================================
+    // CHECK REQUIRED ELEMENTS AND SUPABASE
+    // =================================================
+
+    if (!db) {
+        showMessage(
+            "Supabase connection was not found. Check supabase.js and make sure it loads before all-students.js.",
+            "error"
+        );
         return;
     }
 
-    // ==========================================
+    if (!table || !editForm || !updateButton) {
+        showMessage(
+            "A required page element is missing. Please check allstudent.html.",
+            "error"
+        );
+        return;
+    }
+
+    // =================================================
     // VERIFY ADMINISTRATOR
-    // ==========================================
+    // =================================================
 
     try {
         const { data: sessionData, error: sessionError } =
@@ -52,20 +93,20 @@ document.addEventListener("DOMContentLoaded", async function () {
 
         if (sessionError) throw sessionError;
 
-        const user = sessionData.session?.user;
+        const user = sessionData?.session?.user;
 
         if (!user) {
             location.href = "adml.html";
             return;
         }
 
-        const { data: admin, error } = await db
+        const { data: admin, error: adminError } = await db
             .from("admin_users")
             .select("user_id")
             .eq("user_id", user.id)
             .maybeSingle();
 
-        if (error) throw error;
+        if (adminError) throw adminError;
 
         if (!admin) {
             await db.auth.signOut();
@@ -74,51 +115,19 @@ document.addEventListener("DOMContentLoaded", async function () {
         }
 
     } catch (error) {
-        showMessage("Access error: " + error.message, "error");
+        console.error("DSMS administrator verification:", error);
+
+        showMessage(
+            "Administrator verification failed: " + error.message,
+            "error"
+        );
+
         return;
     }
 
-    // ==========================================
-    // CREATE PIN FIELDS
-    // ==========================================
-
-    if (!$("editPin")) {
-        const pinBox = document.createElement("div");
-
-        pinBox.innerHTML = `
-            <div style="margin-top:15px;">
-                <label for="editPin">New Student PIN</label>
-                <input
-                    type="password"
-                    id="editPin"
-                    inputmode="numeric"
-                    maxlength="12"
-                    autocomplete="new-password"
-                    placeholder="Leave blank to keep current PIN"
-                >
-
-                <label for="editConfirmPin">Confirm New PIN</label>
-                <input
-                    type="password"
-                    id="editConfirmPin"
-                    inputmode="numeric"
-                    maxlength="12"
-                    autocomplete="new-password"
-                    placeholder="Confirm new PIN"
-                >
-
-                <small>
-                    Leave both PIN fields blank to keep the existing PIN.
-                </small>
-            </div>
-        `;
-
-        editForm.appendChild(pinBox);
-    }
-
-    // ==========================================
+    // =================================================
     // LOAD STUDENTS
-    // ==========================================
+    // =================================================
 
     async function loadStudents() {
 
@@ -136,102 +145,114 @@ document.addEventListener("DOMContentLoaded", async function () {
 
             students = data || [];
 
-            updateStatistics();
             populateClasses();
             displayStudents();
+            await updateStatistics();
 
-            if (message) message.className = "message";
+            clearMessage();
 
         } catch (error) {
+            console.error("DSMS load students:", error);
+
             table.innerHTML =
                 '<tr><td colspan="7">Unable to load students.</td></tr>';
 
-            showMessage("Loading failed: " + error.message, "error");
+            showMessage(
+                "Loading students failed: " + error.message,
+                "error"
+            );
         }
     }
 
-    // ==========================================
+    // =================================================
     // STATISTICS
-    // ==========================================
+    // =================================================
 
     async function updateStatistics() {
 
-        if ($("activeCount")) {
-            $("activeCount").textContent =
-                students.filter(s => s.status === "active").length;
-        }
+        $("activeCount").textContent =
+            students.filter(student => student.status === "active").length;
 
-        if ($("inactiveCount")) {
-            $("inactiveCount").textContent =
-                students.filter(s => s.status === "inactive").length;
-        }
+        $("inactiveCount").textContent =
+            students.filter(student => student.status === "inactive").length;
 
-        if ($("totalCount")) {
-            $("totalCount").textContent = students.length;
-        }
+        $("totalCount").textContent = students.length;
 
-        if ($("deletedCount")) {
-            try {
-                const { count, error } = await db
-                    .from("students")
-                    .select("id", { count: "exact", head: true })
-                    .not("deleted_at", "is", null);
+        try {
+            const { count, error } = await db
+                .from("students")
+                .select("id", {
+                    count: "exact",
+                    head: true
+                })
+                .not("deleted_at", "is", null);
 
-                if (error) throw error;
+            if (error) throw error;
 
-                $("deletedCount").textContent = count ?? 0;
+            $("deletedCount").textContent = count ?? 0;
 
-            } catch (error) {
-                $("deletedCount").textContent = "—";
-                console.error("Recycle Bin count:", error.message);
-            }
+        } catch (error) {
+            console.error("DSMS deleted student count:", error);
+            $("deletedCount").textContent = "—";
         }
     }
 
-    // ==========================================
+    // =================================================
     // CLASS FILTER
-    // ==========================================
+    // =================================================
 
     function populateClasses() {
 
         const select = $("classFilter");
-        if (!select) return;
-
         const previous = select.value;
 
-        const classes = [...new Set(
-            students.map(s => s.class_name).filter(Boolean)
-        )].sort();
+        const classes = [
+            ...new Set(
+                students
+                    .map(student => student.class_name)
+                    .filter(Boolean)
+            )
+        ].sort();
 
         select.innerHTML = '<option value="">All Classes</option>';
 
         classes.forEach(className => {
             const option = document.createElement("option");
+
             option.value = className;
             option.textContent = className;
+
             select.appendChild(option);
         });
 
         select.value = previous;
     }
 
-    // ==========================================
+    // =================================================
     // DISPLAY STUDENTS
-    // ==========================================
+    // =================================================
 
     function displayStudents() {
 
-        const search = $("searchInput").value.toLowerCase().trim();
+        const search = $("searchInput").value
+            .toLowerCase()
+            .trim();
+
         const selectedClass = $("classFilter").value;
 
-        const filtered = students.filter(s => {
+        const filtered = students.filter(student => {
 
             const matchesSearch =
-                String(s.student_id).toLowerCase().includes(search) ||
-                String(s.full_name).toLowerCase().includes(search);
+                String(student.student_id || "")
+                    .toLowerCase()
+                    .includes(search) ||
+                String(student.full_name || "")
+                    .toLowerCase()
+                    .includes(search);
 
             const matchesClass =
-                !selectedClass || s.class_name === selectedClass;
+                !selectedClass ||
+                student.class_name === selectedClass;
 
             return matchesSearch && matchesClass;
         });
@@ -242,119 +263,161 @@ document.addEventListener("DOMContentLoaded", async function () {
             return;
         }
 
-        table.innerHTML = filtered.map((s, index) => `
+        table.innerHTML = filtered.map((student, index) => `
             <tr>
                 <td>${index + 1}</td>
-                <td>${escapeHTML(s.student_id)}</td>
-                <td>${escapeHTML(s.full_name)}</td>
-                <td>${escapeHTML(s.class_name)}</td>
-                <td>${escapeHTML(s.sex || "-")}</td>
-                <td>${statusBadge(s.status)}</td>
+                <td>${escapeHTML(student.student_id)}</td>
+                <td>${escapeHTML(student.full_name)}</td>
+                <td>${escapeHTML(student.class_name)}</td>
+                <td>${escapeHTML(student.sex || "-")}</td>
+                <td>${statusBadge(student.status)}</td>
                 <td>
                     <div class="actions">
-                        <button class="gold"
+
+                        <button type="button"
+                            class="gold"
                             data-action="edit"
-                            data-id="${escapeHTML(s.id)}">
+                            data-id="${escapeHTML(student.id)}">
                             Edit
                         </button>
 
-                        <button class="${s.status === "active" ? "grey" : "green"}"
+                        <button type="button"
+                            class="${student.status === "active" ? "grey" : "green"}"
                             data-action="toggle"
-                            data-id="${escapeHTML(s.id)}">
-                            ${s.status === "active" ? "Deactivate" : "Activate"}
+                            data-id="${escapeHTML(student.id)}">
+                            ${student.status === "active" ? "Deactivate" : "Activate"}
                         </button>
 
-                        <button class="red"
+                        <button type="button"
+                            class="red"
                             data-action="delete"
-                            data-id="${escapeHTML(s.id)}">
+                            data-id="${escapeHTML(student.id)}">
                             Delete
                         </button>
+
                     </div>
                 </td>
             </tr>
         `).join("");
     }
 
-    // ==========================================
-    // EDIT STUDENT
-    // ==========================================
+    // =================================================
+    // OPEN EDIT FORM
+    // =================================================
 
     function openEdit(id) {
 
-        const student = students.find(s => s.id === id);
-        if (!student) return;
+        const student = students.find(item => item.id === id);
+
+        if (!student) {
+            showMessage("Student record could not be found.", "error");
+            return;
+        }
+
+        clearMessage();
 
         $("editUuid").value = student.id;
-        $("editStudentId").value = student.student_id;
-        $("editFullName").value = student.full_name;
-        $("editClassName").value = student.class_name;
+        $("editStudentId").value = student.student_id || "";
+        $("editFullName").value = student.full_name || "";
+        $("editClassName").value = student.class_name || "";
         $("editSex").value = student.sex || "Male";
-        $("editStatus").value = student.status;
+        $("editStatus").value = student.status || "active";
 
         $("editPin").value = "";
         $("editConfirmPin").value = "";
 
         $("editPanel").classList.remove("hidden");
-        $("editPanel").scrollIntoView({ behavior: "smooth" });
+
+        $("editPanel").scrollIntoView({
+            behavior: "smooth",
+            block: "start"
+        });
     }
 
-    // ==========================================
-    // SAVE STUDENT DETAILS AND OPTIONAL BCRYPT PIN
-    // ==========================================
+    // =================================================
+    // SAVE STUDENT DETAILS
+    // =================================================
 
-    editForm.addEventListener("submit", async function(event) {
+    async function saveStudent() {
 
-        event.preventDefault();
+        // Prevent repeated clicks.
+        if (saving) return;
 
-        const id = $("editUuid").value;
+        console.log("DSMS: Save Changes button clicked.");
+
+        const id = $("editUuid").value.trim();
 
         const studentId = $("editStudentId").value.trim();
         const fullName = $("editFullName").value.trim();
         const className = $("editClassName").value.trim();
 
+        const sex = $("editSex").value;
+        const status = $("editStatus").value;
+
         const pin = $("editPin").value.trim();
         const confirmPin = $("editConfirmPin").value.trim();
 
+        // ---------------------------------------------
+        // VALIDATION
+        // ---------------------------------------------
+
+        if (!id) {
+            showMessage("Student record ID is missing. Close the form and click Edit again.", "error");
+            return;
+        }
+
         if (!studentId || !fullName || !className) {
-            showMessage("Complete all required student details.", "error");
+            showMessage("Please complete Student ID, Full Name and Class.", "error");
             return;
         }
 
-        if (!["Male", "Female"].includes($("editSex").value)) {
-            showMessage("Select a valid student sex.", "error");
+        if (!["Male", "Female"].includes(sex)) {
+            showMessage("Please select Male or Female.", "error");
             return;
         }
 
-        if (!["active", "inactive"].includes($("editStatus").value)) {
-            showMessage("Select a valid student status.", "error");
+        if (!["active", "inactive"].includes(status)) {
+            showMessage("Please select a valid student status.", "error");
             return;
         }
 
         if (pin || confirmPin) {
+
             if (!/^\d{6,12}$/.test(pin)) {
                 showMessage("New PIN must contain 6 to 12 digits.", "error");
                 return;
             }
 
             if (pin !== confirmPin) {
-                showMessage("The PIN entries do not match.", "error");
+                showMessage("The two PIN entries do not match.", "error");
                 return;
             }
         }
+
+        // ---------------------------------------------
+        // PREPARE UPDATE
+        // ---------------------------------------------
 
         const updateData = {
             student_id: studentId,
             full_name: fullName,
             class_name: className,
-            sex: $("editSex").value,
-            status: $("editStatus").value
+            sex: sex,
+            status: status
         };
 
-        try {
-            $("updateButton").disabled = true;
-            $("updateButton").textContent = "Saving...";
+        saving = true;
+        updateButton.disabled = true;
+        updateButton.textContent = "Saving...";
 
-            // First update ordinary student details.
+        showMessage("Saving student details. Please wait...", "info");
+
+        try {
+
+            // -----------------------------------------
+            // UPDATE STUDENT RECORD
+            // -----------------------------------------
+
             const { data, error } = await db
                 .from("students")
                 .update(updateData)
@@ -362,21 +425,27 @@ document.addEventListener("DOMContentLoaded", async function () {
                 .is("deleted_at", null)
                 .select("id");
 
-            if (error) throw error;
-
-            if (!data || data.length === 0) {
-                throw new Error("Student details were not updated. Check administrator permissions.");
+            if (error) {
+                throw error;
             }
 
-            // Change PIN only through the bcrypt database function.
+            if (!data || data.length === 0) {
+                throw new Error(
+                    "No student record was updated. Please check administrator permissions and the student record."
+                );
+            }
+
+            // -----------------------------------------
+            // UPDATE PIN ONLY IF A NEW PIN WAS ENTERED
+            // -----------------------------------------
+
             if (pin) {
-                const { data: pinResult, error: pinError } = await db.rpc(
-                    "dsms_update_student_pin",
-                    {
+
+                const { data: pinResult, error: pinError } =
+                    await db.rpc("dsms_update_student_pin", {
                         p_student_uuid: id,
                         p_pin: pin
-                    }
-                );
+                    });
 
                 if (pinError) {
                     throw new Error(
@@ -387,10 +456,21 @@ document.addEventListener("DOMContentLoaded", async function () {
 
                 if (!pinResult || pinResult.success !== true) {
                     throw new Error(
-                        "Student details were saved, but PIN update was not confirmed."
+                        "Student details were saved, but the PIN update was not confirmed."
                     );
                 }
             }
+
+            // -----------------------------------------
+            // SUCCESS
+            // -----------------------------------------
+
+            $("editPanel").classList.add("hidden");
+
+            $("editPin").value = "";
+            $("editConfirmPin").value = "";
+
+            await loadStudents();
 
             showMessage(
                 pin
@@ -399,32 +479,57 @@ document.addEventListener("DOMContentLoaded", async function () {
                 "success"
             );
 
-            $("editPanel").classList.add("hidden");
-
-            await loadStudents();
-
         } catch (error) {
-            showMessage("Update result: " + error.message, "error");
 
-            await loadStudents();
+            console.error("DSMS student update error:", error);
+
+            showMessage(
+                "Unable to save student details: " +
+                (error.message || "Unknown error. Check the browser Console."),
+                "error"
+            );
 
         } finally {
-            $("updateButton").disabled = false;
-            $("updateButton").textContent = "Save Changes";
+
+            saving = false;
+            updateButton.disabled = false;
+            updateButton.textContent = "Save Changes";
         }
+    }
+
+    // =================================================
+    // SAVE BUTTON: DIRECT CLICK HANDLER
+    // =================================================
+
+    updateButton.addEventListener("click", saveStudent);
+
+    // Also allow Enter key submission from the form.
+    editForm.addEventListener("submit", function(event) {
+        event.preventDefault();
+        saveStudent();
     });
+
+    // =================================================
+    // CANCEL EDIT
+    // =================================================
 
     $("cancelEdit").addEventListener("click", function() {
+
         $("editPanel").classList.add("hidden");
+
+        $("editPin").value = "";
+        $("editConfirmPin").value = "";
+
+        clearMessage();
     });
 
-    // ==========================================
+    // =================================================
     // ACTIVATE / DEACTIVATE
-    // ==========================================
+    // =================================================
 
     async function toggleStatus(id) {
 
-        const student = students.find(s => s.id === id);
+        const student = students.find(item => item.id === id);
         if (!student) return;
 
         const newStatus =
@@ -435,6 +540,7 @@ document.addEventListener("DOMContentLoaded", async function () {
         )) return;
 
         try {
+
             const { data, error } = await db
                 .from("students")
                 .update({ status: newStatus })
@@ -448,21 +554,31 @@ document.addEventListener("DOMContentLoaded", async function () {
                 throw new Error("Student status was not changed.");
             }
 
-            showMessage("Student status updated successfully.", "success");
             await loadStudents();
 
+            showMessage(
+                "Student status updated successfully.",
+                "success"
+            );
+
         } catch (error) {
-            showMessage("Status update failed: " + error.message, "error");
+
+            console.error("DSMS status update:", error);
+
+            showMessage(
+                "Status update failed: " + error.message,
+                "error"
+            );
         }
     }
 
-    // ==========================================
+    // =================================================
     // SAFE SOFT DELETE
-    // ==========================================
+    // =================================================
 
     async function deleteStudent(id) {
 
-        const student = students.find(s => s.id === id);
+        const student = students.find(item => item.id === id);
         if (!student) return;
 
         const confirmation = prompt(
@@ -472,6 +588,7 @@ document.addEventListener("DOMContentLoaded", async function () {
         if (confirmation !== "DELETE") return;
 
         try {
+
             const { data, error } = await db
                 .from("students")
                 .update({
@@ -487,52 +604,74 @@ document.addEventListener("DOMContentLoaded", async function () {
                 throw new Error("Student could not be moved to the Recycle Bin.");
             }
 
+            await loadStudents();
+
             showMessage(
                 "Student moved to Recycle Bin. Existing results are preserved.",
                 "success"
             );
 
-            await loadStudents();
-
         } catch (error) {
-            showMessage("Delete failed: " + error.message, "error");
+
+            console.error("DSMS student delete:", error);
+
+            showMessage(
+                "Delete failed: " + error.message,
+                "error"
+            );
         }
     }
 
-    // ==========================================
+    // =================================================
     // TABLE ACTIONS
-    // ==========================================
+    // =================================================
 
     table.addEventListener("click", async function(event) {
 
         const button = event.target.closest("button[data-action]");
+
         if (!button) return;
 
         const id = button.dataset.id;
         const action = button.dataset.action;
 
+        if (action === "edit") {
+            openEdit(id);
+            return;
+        }
+
         button.disabled = true;
 
         try {
-            if (action === "edit") openEdit(id);
-            if (action === "toggle") await toggleStatus(id);
-            if (action === "delete") await deleteStudent(id);
+
+            if (action === "toggle") {
+                await toggleStatus(id);
+            }
+
+            if (action === "delete") {
+                await deleteStudent(id);
+            }
+
         } finally {
             button.disabled = false;
         }
     });
 
-    // ==========================================
+    // =================================================
     // SEARCH, FILTER AND REFRESH
-    // ==========================================
+    // =================================================
 
     $("searchInput").addEventListener("input", displayStudents);
+
     $("classFilter").addEventListener("change", displayStudents);
+
     $("refreshButton").addEventListener("click", loadStudents);
 
-    // ==========================================
-    // START
-    // ==========================================
+    // =================================================
+    // START PAGE
+    // =================================================
+
+    console.log("DSMS All Students Management loaded.");
 
     await loadStudents();
 

@@ -148,9 +148,9 @@ small{display:block;margin-top:7px;color:#667085}
         <input
             type="password"
             id="editPin"
-            inputmode="numeric"
-            maxlength="12"
+            inputmode="text"
             autocomplete="new-password"
+            autocapitalize="characters"
             placeholder="Leave blank to keep current PIN"
         >
 
@@ -158,13 +158,16 @@ small{display:block;margin-top:7px;color:#667085}
         <input
             type="password"
             id="editConfirmPin"
-            inputmode="numeric"
-            maxlength="12"
+            inputmode="text"
             autocomplete="new-password"
+            autocapitalize="characters"
             placeholder="Confirm new PIN"
         >
 
-        <small>Leave both PIN fields blank if you do not want to change the student's PIN.</small>
+        <small>
+            Use uppercase letters A-Z only. There is no PIN length limit.
+            Leave both PIN fields blank to keep the current PIN.
+        </small>
 
         <div class="edit-buttons">
             <button type="button" id="updateButton">Save Changes</button>

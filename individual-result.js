@@ -25,45 +25,68 @@ document.addEventListener("DOMContentLoaded", async function () {
     // TEACHER SIGNATURE ASSIGNMENTS
     // ==================================================
 
-const teacherAssignments = {
-    // KG AND NURSERY
-    "KG ONE": "M. Samuel",
-    "KG TWO": "M. Samuel",
-    "NURSERY ONE": "M. Samuel",
-    "NURSERY TWO": "E. Eniola",
+    const teacherAssignments = {
 
-    // PRIMARY
-    "PRIMARY ONE": "E. Eniola",
-    "PRIMARY TWO": "E. Esther",
-    "PRIMARY FOUR": "K. Keji",
+        "KG ONE": "M. Samuel",
+        "KG TWO": "M. Samuel",
 
-    // JUNIOR SECONDARY
-    "JSS1": "E. Esther",
-    "JSS 1": "E. Esther",
-    "JSS2": "A. Alabi",
-    "JSS 2": "A. Alabi",
-    "JSS3": "A. Alabi",
-    "JSS 3": "A. Alabi",
+        "NURSERY ONE": "M. Samuel",
+        "NURSERY TWO": "E. Eniola",
 
-    // SENIOR SECONDARY
-    "SSS1": "A. Afeez",
-    "SSS 1": "A. Afeez",
-    "SSS2": "S. Sodiq",
-    "SSS 2": "S. Sodiq",
-    "SSS3": "S. Sodiq",
-    "SSS 3": "S. Sodiq"
-};
+        "PRIMARY ONE": "E. Eniola",
+        "PRIMARY TWO": "E. Esther",
+        "PRIMARY FOUR": "K. Keji",
 
+        "JSS1": "E. Esther",
+        "JSS 1": "E. Esther",
+
+        "JSS2": "A. Alabi",
+        "JSS 2": "A. Alabi",
+
+        "JSS3": "A. Alabi",
+        "JSS 3": "A. Alabi",
+
+        "SSS1": "A. Afeez",
+        "SSS 1": "A. Afeez",
+
+        "SSS2": "S. Sodiq",
+        "SSS 2": "S. Sodiq",
+
+        "SSS3": "S. Sodiq",
+        "SSS 3": "S. Sodiq"
+
+    };
+
+    // ==================================================
+    // NORMALIZE CLASS NAMES
+    // ==================================================
 
     function getClassKey(name) {
+
         return String(name || "")
+            .normalize("NFKC")
             .trim()
             .toUpperCase()
-            .replace(/\s+/g, " ");
+            .replace(/[_-]+/g, " ")
+            .replace(/\s+/g, " ")
+            .replace(/\s*(\d+)\s*$/, "$1");
+
     }
 
     function getTeacherSignature(className) {
-        return teacherAssignments[getClassKey(className)] || "";
+
+        const classKey = getClassKey(className);
+
+        const signature = teacherAssignments[classKey];
+
+        console.log("Signature lookup:", {
+            originalClass: className,
+            normalizedClass: classKey,
+            teacher: signature || "NOT FOUND"
+        });
+
+        return signature || "";
+
     }
 
     // ==================================================
@@ -71,16 +94,25 @@ const teacherAssignments = {
     // ==================================================
 
     function showMessage(text, type = "status") {
+
+        if (!message) return;
+
         message.textContent = text;
         message.className = "message " + type;
+
     }
 
     function clearMessage() {
+
+        if (!message) return;
+
         message.textContent = "";
         message.className = "message";
+
     }
 
     function escapeHTML(value) {
+
         return String(value ?? "").replace(/[&<>"']/g, c => ({
             "&": "&amp;",
             "<": "&lt;",
@@ -88,17 +120,21 @@ const teacherAssignments = {
             '"': "&quot;",
             "'": "&#39;"
         })[c]);
+
     }
 
     function formatScore(value) {
+
         const number = Number(value);
 
         if (!Number.isFinite(number)) return "0";
 
         return number.toFixed(2).replace(/\.00$/, "");
+
     }
 
     function ordinal(position) {
+
         if (position % 100 >= 11 && position % 100 <= 13) {
             return position + "th";
         }
@@ -109,9 +145,11 @@ const teacherAssignments = {
             case 3: return position + "rd";
             default: return position + "th";
         }
+
     }
 
     function resetResult() {
+
         currentStudent = null;
         currentPeriod = null;
 
@@ -134,7 +172,11 @@ const teacherAssignments = {
         ];
 
         fields.forEach(id => {
-            if ($(id)) $(id).textContent = "-";
+
+            if ($(id)) {
+                $(id).textContent = "-";
+            }
+
         });
 
         [
@@ -142,8 +184,13 @@ const teacherAssignments = {
             "overallTotal",
             "averageScore"
         ].forEach(id => {
-            if ($(id)) $(id).textContent = "0";
+
+            if ($(id)) {
+                $(id).textContent = "0";
+            }
+
         });
+
     }
 
     // ==================================================
@@ -151,30 +198,48 @@ const teacherAssignments = {
     // ==================================================
 
     function loadReportImages() {
+
         const logo = $("schoolLogo");
         const principal = $("principalSignature");
 
-        logo.src = SCHOOL_LOGO;
+        if (logo) {
 
-        logo.onerror = function () {
-            this.style.display = "none";
-            $("logoFallback").style.display = "flex";
-        };
+            logo.src = SCHOOL_LOGO;
 
-        logo.onload = function () {
-            $("logoFallback").style.display = "none";
-            this.style.display = "block";
-        };
+            logo.onerror = function () {
+                this.style.display = "none";
 
-        principal.src = PRINCIPAL_SIGNATURE;
+                if ($("logoFallback")) {
+                    $("logoFallback").style.display = "flex";
+                }
+            };
 
-        principal.onerror = function () {
-            this.style.display = "none";
-        };
+            logo.onload = function () {
 
-        principal.onload = function () {
-            this.style.display = "block";
-        };
+                if ($("logoFallback")) {
+                    $("logoFallback").style.display = "none";
+                }
+
+                this.style.display = "block";
+
+            };
+
+        }
+
+        if (principal) {
+
+            principal.src = PRINCIPAL_SIGNATURE;
+
+            principal.onerror = function () {
+                this.style.display = "none";
+            };
+
+            principal.onload = function () {
+                this.style.display = "block";
+            };
+
+        }
+
     }
 
     // ==================================================
@@ -182,6 +247,7 @@ const teacherAssignments = {
     // ==================================================
 
     function getTeacherComment(average) {
+
         if (average >= 80)
             return "An outstanding performance. Keep up the excellent work and continue to maintain this high standard.";
 
@@ -198,9 +264,11 @@ const teacherAssignments = {
             return "You need to put in more effort. Pay closer attention to your studies and seek assistance where necessary.";
 
         return "Your performance requires serious improvement. Be more committed to your studies and work closely with your teachers.";
+
     }
 
     function getPrincipalComment(average) {
+
         if (average >= 80)
             return "Excellent result! We commend your hard work, discipline and dedication. Keep striving for greater excellence. God bless you.";
 
@@ -217,6 +285,7 @@ const teacherAssignments = {
             return "Your performance needs improvement. Greater seriousness, discipline and regular study are expected.";
 
         return "Your academic performance is below expectation. You must work harder, improve your commitment and seek guidance from your teachers.";
+
     }
 
     // ==================================================
@@ -224,6 +293,7 @@ const teacherAssignments = {
     // ==================================================
 
     async function verifyAdmin() {
+
         const { data: sessionData, error: sessionError } =
             await db.auth.getSession();
 
@@ -232,8 +302,10 @@ const teacherAssignments = {
         const user = sessionData.session?.user;
 
         if (!user) {
+
             window.location.href = "adml.html";
             return false;
+
         }
 
         const { data: admin, error } = await db
@@ -245,12 +317,16 @@ const teacherAssignments = {
         if (error) throw error;
 
         if (!admin) {
+
             await db.auth.signOut();
+
             window.location.href = "adml.html";
             return false;
+
         }
 
         return true;
+
     }
 
     // ==================================================
@@ -258,6 +334,7 @@ const teacherAssignments = {
     // ==================================================
 
     async function loadPeriods() {
+
         periodSelect.innerHTML =
             '<option value="">Loading periods...</option>';
 
@@ -274,14 +351,17 @@ const teacherAssignments = {
             '<option value="">Select Academic Period</option>';
 
         periods.forEach(period => {
+
             const option = document.createElement("option");
 
             option.value = period.id;
+
             option.textContent =
                 period.academic_session + " - " + period.term +
                 (period.is_current ? " (Current)" : "");
 
             periodSelect.appendChild(option);
+
         });
 
         const current = periods.find(p => p.is_current);
@@ -289,6 +369,7 @@ const teacherAssignments = {
         if (current) {
             periodSelect.value = current.id;
         }
+
     }
 
     // ==================================================
@@ -296,6 +377,7 @@ const teacherAssignments = {
     // ==================================================
 
     async function loadClasses() {
+
         classSelect.innerHTML =
             '<option value="">Loading classes...</option>';
 
@@ -313,13 +395,16 @@ const teacherAssignments = {
             '<option value="">Select Class</option>';
 
         classes.forEach(cls => {
+
             const option = document.createElement("option");
 
             option.value = cls.class_name;
             option.textContent = cls.class_name;
 
             classSelect.appendChild(option);
+
         });
+
     }
 
     // ==================================================
@@ -327,6 +412,7 @@ const teacherAssignments = {
     // ==================================================
 
     async function loadStudents() {
+
         const className = classSelect.value;
 
         studentSelect.disabled = true;
@@ -335,9 +421,12 @@ const teacherAssignments = {
         resetResult();
 
         if (!className) {
+
             studentSelect.innerHTML =
                 '<option value="">Select class first</option>';
+
             return;
+
         }
 
         studentSelect.innerHTML =
@@ -359,21 +448,27 @@ const teacherAssignments = {
             '<option value="">Select Student</option>';
 
         students.forEach(student => {
+
             const option = document.createElement("option");
 
             option.value = student.id;
+
             option.textContent =
                 student.full_name + " (" + student.student_id + ")";
 
             studentSelect.appendChild(option);
+
         });
 
         studentSelect.disabled = students.length === 0;
 
         if (!students.length) {
+
             studentSelect.innerHTML =
                 '<option value="">No active students found</option>';
+
         }
+
     }
 
     // ==================================================
@@ -381,9 +476,10 @@ const teacherAssignments = {
     // ==================================================
 
     async function calculatePosition(student, period) {
-        const studentIds = students.map(s => s.id);
 
-        if (!studentIds.length) return "Pending";
+        const studentIds = students.map(s => String(s.id));
+
+        if (!studentIds.length) return "Not Available";
 
         const { data, error } = await db
             .from("results")
@@ -396,11 +492,12 @@ const teacherAssignments = {
 
         if (error) throw error;
 
-        if (!data || !data.length) return "Pending";
+        if (!data || !data.length) return "Not Available";
 
         const totals = {};
 
         data.forEach(record => {
+
             const id = String(record.student_id);
             const score = Number(record.score);
 
@@ -415,11 +512,12 @@ const teacherAssignments = {
 
             totals[id].total += score;
             totals[id].subjects++;
+
         });
 
         const ranking = Object.entries(totals)
             .filter(([id, value]) =>
-                studentIds.map(String).includes(id) &&
+                studentIds.includes(id) &&
                 value.subjects > 0
             )
             .map(([id, value]) => ({
@@ -432,13 +530,14 @@ const teacherAssignments = {
             item => item.id === String(student.id)
         );
 
-        if (!studentRank) return "Pending";
+        if (!studentRank) return "Not Available";
 
         const position = ranking.filter(
             item => item.average > studentRank.average
         ).length + 1;
 
         return ordinal(position);
+
     }
 
     // ==================================================
@@ -446,6 +545,7 @@ const teacherAssignments = {
     // ==================================================
 
     async function loadStudentResult() {
+
         if (loading) return;
 
         clearMessage();
@@ -455,11 +555,14 @@ const teacherAssignments = {
         const periodId = periodSelect.value;
 
         if (!studentId || !periodId || !classSelect.value) {
+
             showMessage(
                 "Select academic period, class and student.",
                 "error"
             );
+
             return;
+
         }
 
         const student = students.find(
@@ -471,17 +574,28 @@ const teacherAssignments = {
         );
 
         if (!student || !period) {
-            showMessage("Invalid student or academic period.", "error");
+
+            showMessage(
+                "Invalid student or academic period.",
+                "error"
+            );
+
             return;
+
         }
 
         loading = true;
+
         $("viewReportButton").disabled = true;
         $("refreshButton").disabled = true;
 
-        showMessage("Loading approved examination results...", "status");
+        showMessage(
+            "Loading approved examination results...",
+            "status"
+        );
 
         try {
+
             const { data, error } = await db
                 .from("results")
                 .select(`
@@ -508,15 +622,20 @@ const teacherAssignments = {
             if (error) throw error;
 
             if (!data || !data.length) {
+
                 showMessage(
                     "No approved result is available for this student and academic period.",
                     "error"
                 );
+
                 return;
+
             }
 
-            // Validate the approved records before displaying them.
+            // VALIDATE SCORES
+
             for (const record of data) {
+
                 const ca = Number(record.ca_score);
                 const exam = Number(record.exam_score);
                 const total = Number(record.score);
@@ -533,18 +652,25 @@ const teacherAssignments = {
                     total < 0 ||
                     total > 100
                 ) {
+
                     throw new Error(
                         "Invalid score detected in " + record.subject
                     );
+
                 }
 
                 if (Math.abs(ca + exam - total) > 0.011) {
+
                     throw new Error(
                         "CA, examination and total scores do not agree in " +
                         record.subject
                     );
+
                 }
+
             }
+
+            // CALCULATE TOTAL AND AVERAGE
 
             const overallTotal = data.reduce(
                 (sum, record) => sum + Number(record.score),
@@ -571,18 +697,23 @@ const teacherAssignments = {
 
             $("studentPosition").textContent = position;
 
-            // UPDATE REPORT TITLE TO MATCH SELECTED TERM
+            // REPORT TITLE
 
-            const reportTitle = document.querySelector(".report-title h2");
+            const reportTitle =
+                document.querySelector(".report-title h2");
 
             if (reportTitle) {
+
                 reportTitle.textContent =
-                    period.term.toUpperCase() + " EXAMINATION RESULT";
+                    period.term.toUpperCase() +
+                    " EXAMINATION RESULT";
+
             }
 
             // SUBJECT TABLE
 
             resultTable.innerHTML = data.map((record, index) => `
+
                 <tr>
                     <td>${index + 1}</td>
                     <td>${escapeHTML(record.subject)}</td>
@@ -592,13 +723,18 @@ const teacherAssignments = {
                     <td>${escapeHTML(record.grade)}</td>
                     <td>${escapeHTML(record.remark)}</td>
                 </tr>
+
             `).join("");
 
             // SUMMARY
 
             $("subjectCount").textContent = data.length;
-            $("overallTotal").textContent = formatScore(overallTotal);
-            $("averageScore").textContent = average.toFixed(2);
+
+            $("overallTotal").textContent =
+                formatScore(overallTotal);
+
+            $("averageScore").textContent =
+                average.toFixed(2);
 
             // COMMENTS
 
@@ -608,13 +744,15 @@ const teacherAssignments = {
             $("principalComment").textContent =
                 getPrincipalComment(average);
 
-            // CLASS TEACHER SIGNATURE
+            // TEACHER SIGNATURE
 
             const signature =
                 getTeacherSignature(student.class_name);
 
             $("teacherSignature").textContent =
-                signature || "Signature pending";
+                signature || "Teacher assignment not found";
+
+            // SAVE CURRENT REPORT
 
             currentStudent = student;
             currentPeriod = period;
@@ -627,6 +765,7 @@ const teacherAssignments = {
             );
 
         } catch (error) {
+
             resetResult();
 
             console.error("Result loading error:", error);
@@ -637,10 +776,14 @@ const teacherAssignments = {
             );
 
         } finally {
+
             loading = false;
+
             $("viewReportButton").disabled = false;
             $("refreshButton").disabled = false;
+
         }
+
     }
 
     // ==================================================
@@ -648,12 +791,16 @@ const teacherAssignments = {
     // ==================================================
 
     async function printReport() {
+
         if (!currentStudent || !currentPeriod) {
+
             showMessage(
                 "Load a student result before printing.",
                 "error"
             );
+
             return;
+
         }
 
         const printButton = $("printReportButton");
@@ -661,12 +808,15 @@ const teacherAssignments = {
         printButton.disabled = true;
 
         try {
-            // Allow the browser to finish rendering the report.
-            await new Promise(resolve => requestAnimationFrame(resolve));
+
+            await new Promise(resolve =>
+                requestAnimationFrame(resolve)
+            );
 
             window.print();
 
         } catch (error) {
+
             console.error("Print error:", error);
 
             showMessage(
@@ -675,8 +825,11 @@ const teacherAssignments = {
             );
 
         } finally {
+
             printButton.disabled = false;
+
         }
+
     }
 
     // ==================================================
@@ -684,26 +837,36 @@ const teacherAssignments = {
     // ==================================================
 
     classSelect.addEventListener("change", async function () {
+
         clearMessage();
 
         try {
+
             await loadStudents();
+
         } catch (error) {
+
             showMessage(
                 "Unable to load students: " + error.message,
                 "error"
             );
+
         }
+
     });
 
     studentSelect.addEventListener("change", function () {
+
         resetResult();
         clearMessage();
+
     });
 
     periodSelect.addEventListener("change", function () {
+
         resetResult();
         clearMessage();
+
     });
 
     $("viewReportButton").addEventListener(
@@ -726,13 +889,19 @@ const teacherAssignments = {
     // ==================================================
 
     try {
+
         if (!db) {
+
             throw new Error(
                 "Supabase connection not found. Check supabase.js."
             );
+
         }
 
-        showMessage("Verifying administrator access...", "status");
+        showMessage(
+            "Verifying administrator access...",
+            "status"
+        );
 
         const isAdmin = await verifyAdmin();
 
@@ -747,12 +916,14 @@ const teacherAssignments = {
         clearMessage();
 
     } catch (error) {
+
         console.error("Initialization error:", error);
 
         showMessage(
             "Initialization failed: " + error.message,
             "error"
         );
+
     }
 
 });

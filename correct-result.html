@@ -1,0 +1,637 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DSMS | Edit / Correct Results</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --navy: #0b1b36;
+            --navy-light: #142b50;
+            --gold: #d6a928;
+            --gold-light: #fff5d6;
+            --white: #ffffff;
+            --background: #f3f6fb;
+            --text: #243247;
+            --muted: #718096;
+            --border: #dce3ed;
+            --green: #16834a;
+            --red: #c0392b;
+            --blue: #2463a6;
+        }
+
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            background: var(--background);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        header {
+            background: var(--navy);
+            color: var(--white);
+            padding: 22px 5%;
+            border-bottom: 4px solid var(--gold);
+        }
+
+        .header-inner {
+            max-width: 1250px;
+            margin: auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .school-name {
+            font-size: 20px;
+            font-weight: bold;
+            letter-spacing: 0.5px;
+        }
+
+        .school-subtitle {
+            color: #d7dfeb;
+            font-size: 12px;
+            margin-top: 5px;
+        }
+
+        .back-link {
+            display: inline-block;
+            color: var(--navy);
+            background: var(--gold);
+            text-decoration: none;
+            padding: 11px 18px;
+            border-radius: 6px;
+            font-weight: bold;
+            font-size: 13px;
+        }
+
+        .back-link:hover {
+            background: #edc65b;
+        }
+
+        main {
+            max-width: 1250px;
+            margin: 30px auto;
+            padding: 0 18px 40px;
+        }
+
+        .page-heading {
+            margin-bottom: 22px;
+        }
+
+        .page-heading h1 {
+            color: var(--navy);
+            font-size: 25px;
+            margin-bottom: 8px;
+        }
+
+        .page-heading p {
+            color: var(--muted);
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .notice {
+            background: var(--gold-light);
+            border-left: 4px solid var(--gold);
+            padding: 14px 16px;
+            border-radius: 5px;
+            margin-bottom: 22px;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .notice strong {
+            color: var(--navy);
+        }
+
+        .panel {
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 22px;
+            margin-bottom: 22px;
+            box-shadow: 0 3px 12px rgba(20, 43, 80, 0.04);
+        }
+
+        .panel-title {
+            color: var(--navy);
+            font-size: 17px;
+            font-weight: bold;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 18px;
+        }
+
+        .filter-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .field label {
+            color: var(--navy);
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        .field select,
+        .field input {
+            width: 100%;
+            min-height: 44px;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: white;
+            color: var(--text);
+            font-size: 14px;
+            outline: none;
+        }
+
+        .field select:focus,
+        .field input:focus {
+            border-color: var(--gold);
+            box-shadow: 0 0 0 2px rgba(214, 169, 40, 0.12);
+        }
+
+        .button-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+
+        button {
+            border: none;
+            border-radius: 6px;
+            padding: 12px 19px;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        button:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        .primary-btn {
+            background: var(--navy);
+            color: white;
+        }
+
+        .primary-btn:hover:not(:disabled) {
+            background: var(--navy-light);
+        }
+
+        .gold-btn {
+            background: var(--gold);
+            color: var(--navy);
+        }
+
+        .gold-btn:hover:not(:disabled) {
+            background: #edc65b;
+        }
+
+        .secondary-btn {
+            background: #e8edf4;
+            color: var(--navy);
+        }
+
+        .secondary-btn:hover:not(:disabled) {
+            background: #d9e1ec;
+        }
+
+        .student-summary {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .summary-item {
+            background: #f7f9fc;
+            border: 1px solid var(--border);
+            border-radius: 7px;
+            padding: 14px;
+        }
+
+        .summary-item span {
+            display: block;
+            font-size: 11px;
+            color: var(--muted);
+            margin-bottom: 7px;
+        }
+
+        .summary-item strong {
+            color: var(--navy);
+            font-size: 14px;
+            overflow-wrap: anywhere;
+        }
+
+        .table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 850px;
+        }
+
+        thead {
+            background: var(--navy);
+            color: white;
+        }
+
+        th {
+            padding: 13px 11px;
+            text-align: left;
+            font-size: 12px;
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 12px 11px;
+            border-bottom: 1px solid var(--border);
+            font-size: 13px;
+            vertical-align: middle;
+        }
+
+        tbody tr:hover {
+            background: #f8fafd;
+        }
+
+        .score-input {
+            width: 75px;
+            padding: 9px;
+            border: 1px solid var(--border);
+            border-radius: 5px;
+            font-size: 13px;
+            text-align: center;
+        }
+
+        .score-input:focus {
+            outline: none;
+            border-color: var(--gold);
+        }
+
+        .grade-cell {
+            font-weight: bold;
+            color: var(--navy);
+        }
+
+        .status {
+            display: inline-block;
+            padding: 5px 9px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+
+        .status-approved {
+            background: #e1f5e9;
+            color: var(--green);
+        }
+
+        .status-pending {
+            background: #fff1d5;
+            color: #936100;
+        }
+
+        .approval-options {
+            background: #f7f9fc;
+            border: 1px solid var(--border);
+            border-radius: 7px;
+            padding: 16px;
+            margin-top: 20px;
+        }
+
+        .approval-options h3 {
+            color: var(--navy);
+            font-size: 14px;
+            margin-bottom: 12px;
+        }
+
+        .approval-options label {
+            display: flex;
+            align-items: flex-start;
+            gap: 9px;
+            font-size: 13px;
+            line-height: 1.5;
+            margin: 11px 0;
+            cursor: pointer;
+        }
+
+        .approval-options input {
+            margin-top: 3px;
+            accent-color: var(--navy);
+        }
+
+        .message {
+            display: none;
+            padding: 13px 15px;
+            border-radius: 6px;
+            margin-bottom: 18px;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .message.success {
+            display: block;
+            background: #e5f6eb;
+            color: #17683b;
+            border: 1px solid #b8e4c7;
+        }
+
+        .message.error {
+            display: block;
+            background: #fdebea;
+            color: #a52b25;
+            border: 1px solid #f2c3c0;
+        }
+
+        .message.info {
+            display: block;
+            background: #eaf2fc;
+            color: #24558a;
+            border: 1px solid #c9dcf4;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 35px 15px;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .footer-note {
+            text-align: center;
+            color: var(--muted);
+            font-size: 11px;
+            padding: 20px 10px;
+        }
+
+        @media (max-width: 800px) {
+            .filter-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .student-summary {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        @media (max-width: 520px) {
+            header {
+                padding: 18px 15px;
+            }
+
+            .school-name {
+                font-size: 17px;
+            }
+
+            .page-heading h1 {
+                font-size: 21px;
+            }
+
+            .filter-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .panel {
+                padding: 16px;
+            }
+
+            .student-summary {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .button-row button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <div class="header-inner">
+        <div>
+            <div class="school-name">DELIGHT STARDOM MODEL SCHOOL</div>
+            <div class="school-subtitle">
+                Chosen and Destined for Greatness
+            </div>
+        </div>
+
+        <a href="adml.html" class="back-link">
+            ← Back to Admin Dashboard
+        </a>
+    </div>
+</header>
+
+<main>
+
+    <section class="page-heading">
+        <h1>Edit / Correct Student Results</h1>
+        <p>
+            View previously generated full-term results, correct existing
+            scores and control the approval status of corrected results.
+        </p>
+    </section>
+
+    <div class="notice">
+        <strong>Important:</strong>
+        Corrections made here will update the student's saved scores and
+        generated results together. Only administrators can use this page.
+        Students will continue to see approved results only.
+    </div>
+
+    <div id="message" class="message"></div>
+
+    <section class="panel">
+        <div class="panel-title">Find Existing Results</div>
+
+        <div class="filter-grid">
+
+            <div class="field">
+                <label for="periodSelect">Academic Session / Term</label>
+                <select id="periodSelect">
+                    <option value="">Loading academic periods...</option>
+                </select>
+            </div>
+
+            <div class="field">
+                <label for="classSelect">Select Class</label>
+                <select id="classSelect">
+                    <option value="">Select class</option>
+                </select>
+            </div>
+
+            <div class="field">
+                <label for="studentSelect">Select Student</label>
+                <select id="studentSelect">
+                    <option value="">Select student</option>
+                </select>
+            </div>
+
+        </div>
+
+        <div class="button-row">
+            <button type="button" class="primary-btn" id="loadResultsButton">
+                Load Previous Results
+            </button>
+
+            <button type="button" class="secondary-btn" id="resetFiltersButton">
+                Clear Selection
+            </button>
+        </div>
+    </section>
+
+    <section id="resultsSection" class="panel hidden">
+
+        <div class="panel-title">Student Information</div>
+
+        <div class="student-summary">
+
+            <div class="summary-item">
+                <span>Student Name</span>
+                <strong id="summaryName">—</strong>
+            </div>
+
+            <div class="summary-item">
+                <span>Student ID</span>
+                <strong id="summaryStudentId">—</strong>
+            </div>
+
+            <div class="summary-item">
+                <span>Class</span>
+                <strong id="summaryClass">—</strong>
+            </div>
+
+            <div class="summary-item">
+                <span>Department</span>
+                <strong id="summaryDepartment">—</strong>
+            </div>
+
+        </div>
+
+        <div class="panel-title">Previously Generated Subject Results</div>
+
+        <p style="font-size:12px;color:#718096;margin-bottom:15px;line-height:1.6;">
+            Change the CA or examination score in the relevant subject row.
+            The total score, grade and remark will be recalculated when saved.
+        </p>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>S/N</th>
+                        <th>Subject</th>
+                        <th>CA Score</th>
+                        <th>Exam Score</th>
+                        <th>Previous Total</th>
+                        <th>Grade</th>
+                        <th>Remark</th>
+                        <th>Approval</th>
+                    </tr>
+                </thead>
+
+                <tbody id="resultsTableBody">
+                    <tr>
+                        <td colspan="8" class="empty-state">
+                            Select a student and load previous results.
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div id="approvalOptions" class="approval-options hidden">
+            <h3>Approval after correction</h3>
+
+            <label>
+                <input
+                    type="radio"
+                    name="approvalChoice"
+                    value="keep"
+                    checked
+                >
+                <span>
+                    Keep each result's current approval status.
+                    Approved results remain approved; pending results remain pending.
+                </span>
+            </label>
+
+            <label>
+                <input
+                    type="radio"
+                    name="approvalChoice"
+                    value="pending"
+                >
+                <span>
+                    Return every corrected result to pending approval.
+                    The administrator must approve them again.
+                </span>
+            </label>
+        </div>
+
+        <div class="button-row">
+            <button
+                type="button"
+                class="gold-btn"
+                id="saveCorrectionsButton"
+                disabled
+            >
+                Save Corrections
+            </button>
+
+            <button
+                type="button"
+                class="secondary-btn"
+                id="cancelCorrectionsButton"
+            >
+                Cancel Changes
+            </button>
+        </div>
+
+    </section>
+
+    <div class="footer-note">
+        DELIGHT STARDOM MODEL SCHOOL<br>
+        Results Administration Portal
+    </div>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase.js"></script>
+<script src="correct-results.js"></script>
+
+</body>
+</html>

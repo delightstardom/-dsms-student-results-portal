@@ -226,7 +226,7 @@ footer {
         <input
           type="text"
           id="className"
-          placeholder="e.g. JSS 1"
+          placeholder="e.g. SSS ONE"
           required
         >
       </div>
@@ -242,30 +242,42 @@ footer {
 
     </div>
 
+    <!-- SSS DEPARTMENT FIELD -->
+    <div id="departmentWrap" class="hidden">
+
+      <label for="departmentSelect">Department</label>
+
+      <select id="departmentSelect">
+        <option value="">Select Department</option>
+        <option value="Science">Science</option>
+        <option value="Arts">Arts</option>
+        <option value="Commercial">Commercial</option>
+      </select>
+
+    </div>
+
     <div class="grid">
 
       <div>
-        <label for="pin">Student PIN</label>
+        <label for="pin">Student Password</label>
         <input
           type="password"
           id="pin"
-          inputmode="numeric"
-          minlength="6"
-          maxlength="12"
-          placeholder="Minimum 6 digits"
+          placeholder="Enter uppercase letters only"
+          pattern="[A-Z]+"
+          title="Use uppercase letters A to Z only."
           required
         >
       </div>
 
       <div>
-        <label for="confirmPin">Confirm PIN</label>
+        <label for="confirmPin">Confirm Password</label>
         <input
           type="password"
           id="confirmPin"
-          inputmode="numeric"
-          minlength="6"
-          maxlength="12"
-          placeholder="Re-enter PIN"
+          placeholder="Re-enter password"
+          pattern="[A-Z]+"
+          title="Use uppercase letters A to Z only."
           required
         >
       </div>

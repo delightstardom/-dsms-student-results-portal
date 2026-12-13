@@ -5,336 +5,152 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>DSMS | Manage Subjects</title>
-
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-
-body{
-    font-family:Arial,sans-serif;
-    background:#f2f5fa;
-    color:#17233d;
-}
-
-header{
-    background:#10264b;
-    color:white;
-    text-align:center;
-    padding:23px;
-    border-bottom:5px solid #d6ad45;
-}
-
+body{font-family:Arial,sans-serif;background:#f2f5fa;color:#17233d}
+header{background:#10264b;color:white;text-align:center;padding:23px;border-bottom:5px solid #d6ad45}
 header h1{font-size:22px;margin-bottom:7px}
 header p{color:#f3d77e;font-size:13px}
-
-main{
-    width:94%;
-    max-width:1100px;
-    margin:30px auto;
-}
-
-.panel{
-    background:white;
-    padding:25px;
-    border-radius:10px;
-    margin-bottom:20px;
-    box-shadow:0 4px 15px #0000000b;
-}
-
+main{width:95%;max-width:1150px;margin:30px auto}
+.panel{background:white;padding:24px;border-radius:10px;margin-bottom:20px;box-shadow:0 4px 15px #0000000b}
 h2{color:#10264b;margin-bottom:18px}
-
-.topbar{
-    display:flex;
-    justify-content:space-between;
-    align-items:center;
-    gap:12px;
-    flex-wrap:wrap;
-}
-
-label{
-    display:block;
-    font-weight:bold;
-    margin:16px 0 8px;
-    font-size:14px;
-}
-
-input,select{
-    width:100%;
-    padding:13px;
-    border:1px solid #ccd3df;
-    border-radius:6px;
-    font-size:15px;
-}
-
-button,.btn{
-    padding:12px 17px;
-    border:0;
-    border-radius:6px;
-    background:#10264b;
-    color:white;
-    font-weight:bold;
-    cursor:pointer;
-    text-decoration:none;
-    font-size:13px;
-}
-
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+label{display:block;font-weight:bold;margin:15px 0 8px;font-size:14px}
+input,select{width:100%;padding:12px;border:1px solid #ccd3df;border-radius:6px;font-size:14px}
+button,.btn{padding:11px 16px;border:0;border-radius:6px;background:#10264b;color:white;font-weight:bold;cursor:pointer;text-decoration:none;font-size:13px}
 button:disabled{opacity:.5;cursor:not-allowed}
 .gold{background:#b88922}
 .green{background:#176b35}
-.red{background:#a52828}
 .grey{background:#667085}
-
-.submit{margin-top:20px;width:100%}
-
-.stats{
-    display:grid;
-    grid-template-columns:repeat(3,minmax(0,1fr));
-    gap:14px;
-    margin-bottom:20px;
-}
-
-.stat-card{
-    background:white;
-    padding:20px;
-    border-radius:9px;
-    border-left:5px solid #10264b;
-    box-shadow:0 4px 15px #0000000b;
-}
-
-.stat-card.active-card{border-left-color:#176b35}
-.stat-card.inactive-card{border-left-color:#a52828}
-
-.stat-card p{
-    color:#667085;
-    font-size:13px;
-    margin-bottom:10px;
-}
-
-.stat-card strong{
-    font-size:27px;
-    color:#10264b;
-}
-
-.table-wrap{
-    overflow-x:auto;
-    margin-top:20px;
-}
-
-table{
-    width:100%;
-    border-collapse:collapse;
-    min-width:750px;
-}
-
-th,td{
-    text-align:left;
-    padding:13px;
-    border-bottom:1px solid #e1e6ef;
-    font-size:13px;
-}
-
+.red{background:#a52828}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.stats{display:flex;gap:15px;flex-wrap:wrap;margin-top:18px}
+.stats div{background:#f2f5fa;padding:15px;border-radius:7px;flex:1;min-width:140px}
+.stats strong{display:block;color:#10264b;font-size:23px;margin-top:6px}
+.table-wrap{overflow-x:auto;margin-top:20px}
+table{width:100%;border-collapse:collapse;min-width:700px}
+th,td{text-align:left;padding:12px;border-bottom:1px solid #e1e6ef;font-size:13px}
 th{background:#10264b;color:white}
-
-.badge{
-    padding:5px 9px;
-    border-radius:15px;
-    background:#e7f6ec;
-    color:#176b35;
-    font-size:11px;
-    font-weight:bold;
-}
-
-.inactive{background:#fdecec;color:#a52828}
-
-.actions{
-    display:flex;
-    gap:6px;
-    flex-wrap:wrap;
-}
-
+.actions{display:flex;gap:7px;flex-wrap:wrap}
 .actions button{padding:8px 10px}
-
-.message{
-    display:none;
-    margin-top:15px;
-    padding:12px;
-    border-radius:6px;
-    font-size:13px;
-    line-height:1.5;
-}
-
+.message{display:none;margin-top:15px;padding:12px;border-radius:6px;font-size:13px;line-height:1.5}
 .success{display:block;background:#e7f6ec;color:#176b35}
 .error{display:block;background:#fdecec;color:#a52828}
-
+.info{display:block;background:#eaf1fc;color:#10264b}
+.hint{font-size:13px;color:#667085;line-height:1.5;margin-top:9px}
 .hidden{display:none!important}
-
-.class-hint{
-    background:#eef3fa;
-    padding:15px;
-    border-radius:7px;
-    margin-top:12px;
-    color:#52627a;
-    font-size:13px;
-    line-height:1.5;
-}
-
-.search-row{
-    display:grid;
-    grid-template-columns:1fr 1fr;
-    gap:15px;
-    margin-top:15px;
-}
-
-footer{
-    text-align:center;
-    padding:25px;
-    color:#667085;
-    font-size:12px;
-}
-
-@media(max-width:650px){
-    .stats{grid-template-columns:1fr}
-    .search-row{grid-template-columns:1fr}
-    .panel{padding:18px}
-}
+footer{text-align:center;padding:25px;color:#667085;font-size:12px}
+@media(max-width:600px){.form-grid{grid-template-columns:1fr}.panel{padding:16px}}
 </style>
 </head>
-
 <body>
 
 <header>
-    <h1>DELIGHT STARDOM MODEL SCHOOL</h1>
-    <p>Chosen and Destined for Greatness</p>
+<h1>DELIGHT STARDOM MODEL SCHOOL</h1>
+<p>Chosen and Destined for Greatness</p>
 </header>
 
 <main>
 
-<!-- SUBJECT STATISTICS -->
-<section class="stats">
+<section class="panel">
+<div class="topbar">
+<h2>Manage Subjects</h2>
+<a href="adml.html" class="btn">Back to Dashboard</a>
+</div>
 
-    <div class="stat-card">
-        <p>Total Registered Subjects</p>
-        <strong id="totalSubjects">0</strong>
-    </div>
-
-    <div class="stat-card active-card">
-        <p>Active Subjects</p>
-        <strong id="activeSubjects">0</strong>
-    </div>
-
-    <div class="stat-card inactive-card">
-        <p>Inactive Subjects</p>
-        <strong id="inactiveSubjects">0</strong>
-    </div>
-
+<div class="stats">
+<div>Total Subjects<strong id="totalSubjects">0</strong></div>
+<div>Active Subjects<strong id="activeSubjects">0</strong></div>
+<div>Inactive Subjects<strong id="inactiveSubjects">0</strong></div>
+</div>
 </section>
 
-<!-- ADD AND EDIT SUBJECT -->
 <section class="panel">
+<h2 id="formHeading">Add New Subject</h2>
 
-    <div class="topbar">
-        <h2>Manage Subjects</h2>
-        <a href="adml.html" class="btn">Back to Dashboard</a>
-    </div>
+<form id="subjectForm">
+<input type="hidden" id="subjectUuid">
 
-    <p>Add subjects and assign them to the appropriate classes.</p>
+<div class="form-grid">
+<div>
+<label for="classId">Select Class</label>
+<select id="classId" required>
+<option value="">Loading classes...</option>
+</select>
+</div>
 
-    <form id="subjectForm">
+<div>
+<label for="subjectName">Subject Name</label>
+<input type="text" id="subjectName" placeholder="Enter subject name" required>
+</div>
 
-        <input type="hidden" id="subjectUuid">
+<div id="departmentWrap" class="hidden">
+<label for="departmentSelect">SSS Department Assignment</label>
+<select id="departmentSelect">
+<option value="">Select department</option>
+<option value="ALL">All Departments (Common Subject)</option>
+<option value="Science">Science</option>
+<option value="Arts">Arts</option>
+<option value="Commercial">Commercial</option>
+</select>
+<p class="hint">Choose All Departments if this subject is common to Science, Arts and Commercial.</p>
+</div>
+</div>
 
-        <label for="subjectName">Subject Name</label>
-        <input
-            id="subjectName"
-            placeholder="e.g. Mathematics, English Language"
-            required
-        >
+<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:20px">
+<button type="submit" id="saveButton">Save Subject</button>
+<button type="button" class="grey hidden" id="cancelButton">Cancel Edit</button>
+</div>
+</form>
 
-        <label for="classId">Select Class</label>
-        <select id="classId" required>
-            <option value="">Loading classes...</option>
-        </select>
-
-        <button type="submit" class="submit" id="saveButton">
-            Add Subject
-        </button>
-
-        <button type="button" class="grey hidden"
-            id="cancelButton">
-            Cancel Edit
-        </button>
-
-    </form>
-
-    <div id="message" class="message" role="status"></div>
-
+<div id="message" class="message"></div>
 </section>
 
-<!-- REGISTERED SUBJECTS -->
 <section class="panel">
+<div class="topbar">
+<h2>Subject List</h2>
+<button type="button" class="grey" id="refreshButton">Refresh</button>
+</div>
 
-    <h2>Registered Subjects</h2>
+<div class="form-grid">
+<div>
+<label for="filterClass">Filter by Class</label>
+<select id="filterClass">
+<option value="">Select Class</option>
+</select>
+</div>
+<div>
+<label for="searchSubject">Search Subject</label>
+<input type="search" id="searchSubject" placeholder="Search by subject name">
+</div>
+</div>
 
-    <div class="search-row">
-
-        <div>
-            <label for="filterClass">Select Class</label>
-            <select id="filterClass">
-                <option value="">Loading classes...</option>
-            </select>
-        </div>
-
-        <div>
-            <label for="searchSubject">Search Subject</label>
-            <input
-                type="search"
-                id="searchSubject"
-                placeholder="Type subject name..."
-            >
-        </div>
-
-    </div>
-
-    <div class="class-hint">
-        Select a class to view its registered subjects.
-        Subject assignment counts will be based on the
-        class_subjects assignment table.
-    </div>
-
-    <div class="table-wrap">
-
-        <table>
-
-            <thead>
-                <tr>
-                    <th>S/N</th>
-                    <th>Subject</th>
-                    <th>Class</th>
-                    <th>Status</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-
-            <tbody id="subjectTable">
-                <tr>
-                    <td colspan="5">Select a class to view subjects.</td>
-                </tr>
-            </tbody>
-
-        </table>
-
-    </div>
-
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>S/N</th>
+<th>Subject</th>
+<th>Class</th>
+<th>Department</th>
+<th>Status</th>
+<th>Actions</th>
+</tr>
+</thead>
+<tbody id="subjectTable">
+<tr><td colspan="6">Select a class to view subjects.</td></tr>
+</tbody>
+</table>
+</div>
+<p class="hint">For SSS classes, each row shows the department assigned to that subject. Common subjects are marked All Departments.</p>
 </section>
 
 </main>
 
-<footer>
-    &copy; 2026 Delight Stardom Model School. All Rights Reserved.
-</footer>
+<footer>&copy; 2026 Delight Stardom Model School. All Rights Reserved.</footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase.js"></script>
 <script src="manage-subjects.js"></script>
-
 </body>
 </html>

@@ -2,7 +2,8 @@
 // =====================================================
 // DELIGHT STARDOM MODEL SCHOOL
 // ALL STUDENTS MANAGEMENT
-// EDIT STUDENT + BCRYPT PIN UPDATE
+// EDIT STUDENT + SSS DEPARTMENT MANAGEMENT
+// BCRYPT PIN UPDATE
 // UNLIMITED UPPERCASE LETTER PIN
 // ACTIVATE / DEACTIVATE + SAFE DELETE
 // =====================================================
@@ -19,6 +20,10 @@ document.addEventListener("DOMContentLoaded", async function () {
     const editForm = $("editForm");
     const updateButton = $("updateButton");
 
+    const editClassName = $("editClassName");
+    const editDepartmentWrap = $("editDepartmentWrap");
+    const editDepartment = $("editDepartment");
+
     let students = [];
     let saving = false;
 
@@ -27,6 +32,7 @@ document.addEventListener("DOMContentLoaded", async function () {
     // =================================================
 
     function showMessage(text, type = "info") {
+
         if (!message) return;
 
         message.textContent = text;
@@ -39,6 +45,7 @@ document.addEventListener("DOMContentLoaded", async function () {
     }
 
     function clearMessage() {
+
         if (!message) return;
 
         message.textContent = "";
@@ -50,6 +57,7 @@ document.addEventListener("DOMContentLoaded", async function () {
     // =================================================
 
     function escapeHTML(value) {
+
         return String(value ?? "").replace(/[&<>"']/g, character => ({
             "&": "&amp;",
             "<": "&lt;",
@@ -60,28 +68,90 @@ document.addEventListener("DOMContentLoaded", async function () {
     }
 
     function statusBadge(status) {
+
         const css = status === "active" ? "active" : "inactive";
 
         return `<span class="status ${css}">${escapeHTML(status || "unknown")}</span>`;
     }
 
     // =================================================
-    // CHECK REQUIRED ELEMENTS AND SUPABASE
+    // IDENTIFY SSS CLASSES
+    // =================================================
+
+    function isSSSClass(className) {
+
+        const value = String(className || "")
+            .trim()
+            .toUpperCase()
+            .replace(/[_-]+/g, " ")
+            .replace(/\s+/g, " ");
+
+        return [
+            "SSS ONE",
+            "SSS TWO",
+            "SSS THREE",
+            "SSS 1",
+            "SSS 2",
+            "SSS 3",
+            "SSS1",
+            "SSS2",
+            "SSS3"
+        ].includes(value);
+    }
+
+    // =================================================
+    // DEPARTMENT FIELD
+    // =================================================
+
+    function updateDepartmentField(clearForNonSSS = true) {
+
+        if (!editDepartmentWrap || !editDepartment) return;
+
+        if (isSSSClass(editClassName.value)) {
+
+            editDepartmentWrap.classList.remove("hidden");
+            editDepartment.required = true;
+
+        } else {
+
+            editDepartmentWrap.classList.add("hidden");
+            editDepartment.required = false;
+
+            if (clearForNonSSS) {
+                editDepartment.value = "";
+            }
+        }
+    }
+
+    editClassName.addEventListener("input", function () {
+        updateDepartmentField(true);
+    });
+
+    editClassName.addEventListener("change", function () {
+        updateDepartmentField(true);
+    });
+
+    // =================================================
+    // CHECK SUPABASE AND REQUIRED ELEMENTS
     // =================================================
 
     if (!db) {
+
         showMessage(
             "Supabase connection was not found. Check supabase.js.",
             "error"
         );
+
         return;
     }
 
     if (!table || !editForm || !updateButton) {
+
         showMessage(
-            "A required page element is missing. Please check allstudent.html.",
+            "A required page element is missing. Please check all-students.html.",
             "error"
         );
+
         return;
     }
 
@@ -90,11 +160,15 @@ document.addEventListener("DOMContentLoaded", async function () {
     // =================================================
 
     $("editPin").addEventListener("input", function () {
+
         this.value = this.value.toUpperCase().replace(/[^A-Z]/g, "");
+
     });
 
     $("editConfirmPin").addEventListener("input", function () {
+
         this.value = this.value.toUpperCase().replace(/[^A-Z]/g, "");
+
     });
 
     // =================================================
@@ -111,6 +185,7 @@ document.addEventListener("DOMContentLoaded", async function () {
         const user = sessionData?.session?.user;
 
         if (!user) {
+
             location.href = "adml.html";
             return;
         }
@@ -124,7 +199,9 @@ document.addEventListener("DOMContentLoaded", async function () {
         if (adminError) throw adminError;
 
         if (!admin) {
+
             await db.auth.signOut();
+
             location.href = "adml.html";
             return;
         }
@@ -148,13 +225,23 @@ document.addEventListener("DOMContentLoaded", async function () {
     async function loadStudents() {
 
         table.innerHTML =
-            '<tr><td colspan="7">Loading students...</td></tr>';
+            '<tr><td colspan="8">Loading students...</td></tr>';
 
         try {
 
             const { data, error } = await db
                 .from("students")
-                .select("id,student_id,full_name,class_name,sex,status,deleted_at,created_at")
+                .select(`
+                    id,
+                    student_id,
+                    full_name,
+                    class_name,
+                    department,
+                    sex,
+                    status,
+                    deleted_at,
+                    created_at
+                `)
                 .is("deleted_at", null)
                 .order("full_name");
 
@@ -174,7 +261,7 @@ document.addEventListener("DOMContentLoaded", async function () {
             console.error("DSMS load students:", error);
 
             table.innerHTML =
-                '<tr><td colspan="7">Unable to load students.</td></tr>';
+                '<tr><td colspan="8">Unable to load students.</td></tr>';
 
             showMessage(
                 "Loading students failed: " + error.message,
@@ -283,20 +370,31 @@ document.addEventListener("DOMContentLoaded", async function () {
         if (!filtered.length) {
 
             table.innerHTML =
-                '<tr><td colspan="7">No matching students found.</td></tr>';
+                '<tr><td colspan="8">No matching students found.</td></tr>';
 
             return;
         }
 
         table.innerHTML = filtered.map((student, index) => `
+
             <tr>
+
                 <td>${index + 1}</td>
+
                 <td>${escapeHTML(student.student_id)}</td>
+
                 <td>${escapeHTML(student.full_name)}</td>
+
                 <td>${escapeHTML(student.class_name)}</td>
+
+                <td>${escapeHTML(student.department || "-")}</td>
+
                 <td>${escapeHTML(student.sex || "-")}</td>
+
                 <td>${statusBadge(student.status)}</td>
+
                 <td>
+
                     <div class="actions">
 
                         <button type="button"
@@ -321,8 +419,11 @@ document.addEventListener("DOMContentLoaded", async function () {
                         </button>
 
                     </div>
+
                 </td>
+
             </tr>
+
         `).join("");
     }
 
@@ -335,21 +436,36 @@ document.addEventListener("DOMContentLoaded", async function () {
         const student = students.find(item => item.id === id);
 
         if (!student) {
-            showMessage("Student record could not be found.", "error");
+
+            showMessage(
+                "Student record could not be found.",
+                "error"
+            );
+
             return;
         }
 
         clearMessage();
 
         $("editUuid").value = student.id;
+
         $("editStudentId").value = student.student_id || "";
+
         $("editFullName").value = student.full_name || "";
+
         $("editClassName").value = student.class_name || "";
+
         $("editSex").value = student.sex || "Male";
+
         $("editStatus").value = student.status || "active";
 
         $("editPin").value = "";
+
         $("editConfirmPin").value = "";
+
+        editDepartment.value = student.department || "";
+
+        updateDepartmentField(false);
 
         $("editPanel").classList.remove("hidden");
 
@@ -372,13 +488,23 @@ document.addEventListener("DOMContentLoaded", async function () {
         const id = $("editUuid").value.trim();
 
         const studentId = $("editStudentId").value.trim();
+
         const fullName = $("editFullName").value.trim();
+
         const className = $("editClassName").value.trim();
 
         const sex = $("editSex").value;
+
         const status = $("editStatus").value;
 
+        const sssStudent = isSSSClass(className);
+
+        const department = sssStudent
+            ? editDepartment.value
+            : null;
+
         const pin = $("editPin").value.trim().toUpperCase();
+
         const confirmPin = $("editConfirmPin").value.trim().toUpperCase();
 
         // ---------------------------------------------
@@ -386,49 +512,93 @@ document.addEventListener("DOMContentLoaded", async function () {
         // ---------------------------------------------
 
         if (!id) {
-            showMessage("Student record ID is missing. Click Edit again.", "error");
+
+            showMessage(
+                "Student record ID is missing. Click Edit again.",
+                "error"
+            );
+
             return;
         }
 
         if (!studentId || !fullName || !className) {
-            showMessage("Please complete Student ID, Full Name and Class.", "error");
+
+            showMessage(
+                "Please complete Student ID, Full Name and Class.",
+                "error"
+            );
+
+            return;
+        }
+
+        if (sssStudent && ![
+            "Science",
+            "Arts",
+            "Commercial"
+        ].includes(department)) {
+
+            showMessage(
+                "Please select Science, Arts or Commercial for this SSS student.",
+                "error"
+            );
+
+            editDepartment.focus();
             return;
         }
 
         if (!["Male", "Female"].includes(sex)) {
-            showMessage("Please select Male or Female.", "error");
+
+            showMessage(
+                "Please select Male or Female.",
+                "error"
+            );
+
             return;
         }
 
         if (!["active", "inactive"].includes(status)) {
-            showMessage("Please select a valid student status.", "error");
+
+            showMessage(
+                "Please select a valid student status.",
+                "error"
+            );
+
             return;
         }
 
         // ---------------------------------------------
-        // UNLIMITED UPPERCASE LETTER PIN VALIDATION
+        // PIN VALIDATION
         // ---------------------------------------------
 
         if (pin || confirmPin) {
 
             if (!/^[A-Z]+$/.test(pin)) {
+
                 showMessage(
                     "New PIN must contain uppercase letters A-Z only. There is no length limit.",
                     "error"
                 );
+
                 return;
             }
 
             if (!/^[A-Z]+$/.test(confirmPin)) {
+
                 showMessage(
                     "Confirmation PIN must contain uppercase letters A-Z only.",
                     "error"
                 );
+
                 return;
             }
 
             if (pin !== confirmPin) {
-                showMessage("The two PIN entries do not match.", "error");
+
+                showMessage(
+                    "The two PIN entries do not match.",
+                    "error"
+                );
+
                 return;
             }
         }
@@ -438,19 +608,31 @@ document.addEventListener("DOMContentLoaded", async function () {
         // ---------------------------------------------
 
         const updateData = {
+
             student_id: studentId,
+
             full_name: fullName,
+
             class_name: className,
+
+            department: department,
+
             sex: sex,
+
             status: status
+
         };
 
         saving = true;
 
         updateButton.disabled = true;
+
         updateButton.textContent = "Saving...";
 
-        showMessage("Saving student details. Please wait...", "info");
+        showMessage(
+            "Saving student details. Please wait...",
+            "info"
+        );
 
         try {
 
@@ -468,6 +650,7 @@ document.addEventListener("DOMContentLoaded", async function () {
             if (error) throw error;
 
             if (!data || data.length === 0) {
+
                 throw new Error(
                     "No student record was updated. Check administrator permissions."
                 );
@@ -481,11 +664,15 @@ document.addEventListener("DOMContentLoaded", async function () {
 
                 const { data: pinResult, error: pinError } =
                     await db.rpc("dsms_update_student_pin", {
+
                         p_student_uuid: id,
+
                         p_pin: pin
+
                     });
 
                 if (pinError) {
+
                     throw new Error(
                         "Student details were saved, but PIN update failed: " +
                         pinError.message
@@ -493,6 +680,7 @@ document.addEventListener("DOMContentLoaded", async function () {
                 }
 
                 if (!pinResult || pinResult.success !== true) {
+
                     throw new Error(
                         "Student details were saved, but the PIN update was not confirmed."
                     );
@@ -506,14 +694,17 @@ document.addEventListener("DOMContentLoaded", async function () {
             $("editPanel").classList.add("hidden");
 
             $("editPin").value = "";
+
             $("editConfirmPin").value = "";
 
             await loadStudents();
 
             showMessage(
+
                 pin
                     ? "Student details and PIN updated successfully."
                     : "Student details updated successfully.",
+
                 "success"
             );
 
@@ -532,6 +723,7 @@ document.addEventListener("DOMContentLoaded", async function () {
             saving = false;
 
             updateButton.disabled = false;
+
             updateButton.textContent = "Save Changes";
         }
     }
@@ -543,8 +735,11 @@ document.addEventListener("DOMContentLoaded", async function () {
     updateButton.addEventListener("click", saveStudent);
 
     editForm.addEventListener("submit", function(event) {
+
         event.preventDefault();
+
         saveStudent();
+
     });
 
     // =================================================
@@ -556,6 +751,7 @@ document.addEventListener("DOMContentLoaded", async function () {
         $("editPanel").classList.add("hidden");
 
         $("editPin").value = "";
+
         $("editConfirmPin").value = "";
 
         clearMessage();
@@ -568,6 +764,7 @@ document.addEventListener("DOMContentLoaded", async function () {
     async function toggleStatus(id) {
 
         const student = students.find(item => item.id === id);
+
         if (!student) return;
 
         const newStatus =
@@ -589,12 +786,16 @@ document.addEventListener("DOMContentLoaded", async function () {
             if (error) throw error;
 
             if (!data || data.length === 0) {
+
                 throw new Error("Student status was not changed.");
             }
 
             await loadStudents();
 
-            showMessage("Student status updated successfully.", "success");
+            showMessage(
+                "Student status updated successfully.",
+                "success"
+            );
 
         } catch (error) {
 
@@ -614,6 +815,7 @@ document.addEventListener("DOMContentLoaded", async function () {
     async function deleteStudent(id) {
 
         const student = students.find(item => item.id === id);
+
         if (!student) return;
 
         const confirmation = prompt(
@@ -636,7 +838,10 @@ document.addEventListener("DOMContentLoaded", async function () {
             if (error) throw error;
 
             if (!data || data.length === 0) {
-                throw new Error("Student could not be moved to the Recycle Bin.");
+
+                throw new Error(
+                    "Student could not be moved to the Recycle Bin."
+                );
             }
 
             await loadStudents();
@@ -668,10 +873,13 @@ document.addEventListener("DOMContentLoaded", async function () {
         if (!button) return;
 
         const id = button.dataset.id;
+
         const action = button.dataset.action;
 
         if (action === "edit") {
+
             openEdit(id);
+
             return;
         }
 
@@ -680,14 +888,17 @@ document.addEventListener("DOMContentLoaded", async function () {
         try {
 
             if (action === "toggle") {
+
                 await toggleStatus(id);
             }
 
             if (action === "delete") {
+
                 await deleteStudent(id);
             }
 
         } finally {
+
             button.disabled = false;
         }
     });

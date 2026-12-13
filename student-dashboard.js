@@ -1,6 +1,8 @@
 
 document.addEventListener("DOMContentLoaded", function () {
 
+    "use strict";
+
     const $ = id => document.getElementById(id);
 
     const periodSelect = $("periodSelect");
@@ -12,90 +14,85 @@ document.addEventListener("DOMContentLoaded", function () {
     let allResults = [];
     let periods = [];
 
-    // ==========================================
-    // CLASS TEACHER SIGNATURES
-    // ==========================================
+    // ==================================================
+    // CLASS TEACHER ASSIGNMENTS
+    // ==================================================
 
     const teacherAssignments = {
 
         "KG ONE": "Mrs Samuel",
         "KG TWO": "Mrs Samuel",
-        "KG 1": "Mrs Samuel",
-        "KG 2": "Mrs Samuel",
 
         "NURSERY ONE": "Mrs Samuel",
-        "NURSERY 1": "Mrs Samuel",
-
         "NURSERY TWO": "Miss Eniola",
-        "NURSERY 2": "Miss Eniola",
 
         "PRIMARY ONE": "Miss Eniola",
-        "PRIMARY 1": "Miss Eniola",
-
         "PRIMARY TWO": "Miss Esther",
-        "PRIMARY 2": "Miss Esther",
-
         "PRIMARY FOUR": "Miss Keji",
-        "PRIMARY 4": "Miss Keji",
 
-        "JSS1": "Miss Esther",
-        "JSS 1": "Miss Esther",
+        "JSS ONE": "Miss Esther",
+        "JSS TWO": "Mr Alabi",
+        "JSS THREE": "Mr Alabi",
 
-        "JSS2": "Mr Alabi",
-        "JSS 2": "Mr Alabi",
-
-        "JSS3": "Mr Alabi",
-        "JSS 3": "Mr Alabi",
-
-        "SSS1": "Mr Afeez",
-        "SSS 1": "Mr Afeez",
-
-        "SSS2": "Mr Sodiq",
-        "SSS 2": "Mr Sodiq",
+        "SSS ONE": "Mr Afeez",
         "SSS TWO": "Mr Sodiq",
-
-        "SSS3": "Mr Sodiq",
-        "SSS 3": "Mr Sodiq",
         "SSS THREE": "Mr Sodiq"
+
     };
 
-    // ==========================================
-    // NORMALISE CLASS NAME
-    // ==========================================
+    // ==================================================
+    // NORMALISE CLASS NAMES
+    // ==================================================
 
     function getClassKey(name) {
 
-        return String(name || "")
+        let key = String(name || "")
             .normalize("NFKC")
             .trim()
             .toUpperCase()
             .replace(/[_-]+/g, " ")
-            .replace(/\s+/g, " ")
-            .replace(/\s*(\d+)\s*$/, "$1");
+            .replace(/\s+/g, " ");
+
+        const numberWords = {
+            "1": "ONE",
+            "2": "TWO",
+            "3": "THREE",
+            "4": "FOUR"
+        };
+
+        // Convert KG1, KG 1, SSS1, SSS 1, etc.
+        key = key.replace(
+            /^(KG|NURSERY|PRIMARY|JSS|SSS)\s*(1|2|3|4)$/,
+            function (match, prefix, number) {
+                return prefix + " " + numberWords[number];
+            }
+        );
+
+        return key;
     }
 
-    // ==========================================
-    // GET CLASS TEACHER SIGNATURE
-    // ==========================================
+    // ==================================================
+    // GET CLASS TEACHER
+    // ==================================================
 
     function getTeacherSignature(className) {
 
         const classKey = getClassKey(className);
 
-        const signature = teacherAssignments[classKey] || "";
+        const teacher = teacherAssignments[classKey] || "";
 
-        console.log("DSMS Student Signature Lookup:", {
-            studentClass: className,
+        console.log("DSMS TEACHER SIGNATURE CHECK:", {
+            originalClass: className,
             normalizedClass: classKey,
-            teacherSignature: signature || "NOT FOUND"
+            assignedTeacher: teacher || "NOT FOUND"
         });
 
-        return signature;
+        return teacher;
     }
 
-    // ==========================================
+    // ==================================================
     // MESSAGES
-    // ==========================================
+    // ==================================================
 
     function showMessage(text, type = "status") {
 
@@ -104,6 +101,10 @@ document.addEventListener("DOMContentLoaded", function () {
         message.textContent = text;
         message.className = "message " + type;
     }
+
+    // ==================================================
+    // SAFE HTML
+    // ==================================================
 
     function escapeHTML(value) {
 
@@ -115,6 +116,10 @@ document.addEventListener("DOMContentLoaded", function () {
             "'": "&#39;"
         })[char]);
     }
+
+    // ==================================================
+    // FORMAT SCORE
+    // ==================================================
 
     function formatScore(value) {
 
@@ -129,9 +134,9 @@ document.addEventListener("DOMContentLoaded", function () {
             : "-";
     }
 
-    // ==========================================
+    // ==================================================
     // COMMENTS
-    // ==========================================
+    // ==================================================
 
     function getTeacherComment(average) {
 
@@ -173,9 +178,9 @@ document.addEventListener("DOMContentLoaded", function () {
         return "Your academic performance is below expectation. You must work harder, improve your commitment and seek guidance from your teachers.";
     }
 
-    // ==========================================
+    // ==================================================
     // RESET REPORT
-    // ==========================================
+    // ==================================================
 
     function resetResult() {
 
@@ -219,9 +224,9 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    // ==========================================
+    // ==================================================
     // LOGOUT
-    // ==========================================
+    // ==================================================
 
     const logoutButton = $("logoutButton");
 
@@ -240,9 +245,9 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    // ==========================================
+    // ==================================================
     // CHECK STUDENT SESSION
-    // ==========================================
+    // ==================================================
 
     try {
 
@@ -273,6 +278,19 @@ document.addEventListener("DOMContentLoaded", function () {
             throw new Error("Invalid result information.");
         }
 
+        // Use the student's actual saved class name.
+        const studentClass =
+            student.class_name ||
+            student.className ||
+            student.class ||
+            "";
+
+        console.log("DSMS STUDENT SESSION:", {
+            studentID: student.student_id,
+            studentName: student.full_name,
+            studentClass: studentClass
+        });
+
         // ======================================
         // STUDENT INFORMATION
         // ======================================
@@ -284,7 +302,7 @@ document.addEventListener("DOMContentLoaded", function () {
             student.student_id || "-";
 
         $("welcomeClass").textContent =
-            student.class_name || "-";
+            studentClass || "-";
 
         // ======================================
         // APPROVED FULL-TERM RESULTS ONLY
@@ -369,9 +387,9 @@ document.addEventListener("DOMContentLoaded", function () {
         );
     }
 
-    // ==========================================
+    // ==================================================
     // LOAD STUDENT RESULT
-    // ==========================================
+    // ==================================================
 
     function loadStudentResult() {
 
@@ -467,6 +485,16 @@ document.addEventListener("DOMContentLoaded", function () {
             const average = overallTotal / data.length;
 
             // ==================================
+            // STUDENT CLASS
+            // ==================================
+
+            const studentClass =
+                student.class_name ||
+                student.className ||
+                student.class ||
+                "";
+
+            // ==================================
             // STUDENT INFORMATION
             // ==================================
 
@@ -477,7 +505,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 student.student_id || "-";
 
             $("studentClass").textContent =
-                student.class_name || "-";
+                studentClass || "-";
 
             $("academicSession").textContent =
                 period.academic_session;
@@ -537,11 +565,23 @@ document.addEventListener("DOMContentLoaded", function () {
             // CLASS TEACHER SIGNATURE
             // ==================================
 
-            const teacherSignature =
-                getTeacherSignature(student.class_name);
+            const teacherSignatureElement =
+                $("teacherSignature");
 
-            $("teacherSignature").textContent =
-                teacherSignature || "Teacher assignment not found";
+            const teacherSignature =
+                getTeacherSignature(studentClass);
+
+            if (teacherSignatureElement) {
+
+                teacherSignatureElement.textContent =
+                    teacherSignature || "Teacher assignment not found";
+
+            } else {
+
+                console.error(
+                    "DSMS: HTML element with ID teacherSignature was not found."
+                );
+            }
 
             // ==================================
             // RESUMPTION DATE
@@ -574,20 +614,21 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
-    // ==========================================
+    // ==================================================
     // CHANGE ACADEMIC PERIOD
-    // ==========================================
+    // ==================================================
 
     if (periodSelect) {
+
         periodSelect.addEventListener(
             "change",
             loadStudentResult
         );
     }
 
-    // ==========================================
+    // ==================================================
     // PRINT RESULT
-    // ==========================================
+    // ==================================================
 
     const printButton = $("printReportButton");
 

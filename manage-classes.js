@@ -1,475 +1,207 @@
 
-document.addEventListener("DOMContentLoaded", async function () {
-    "use strict";
+// ==============================================
+// DSMS RESULTS PORTAL
+// MANAGE CLASSES
+// WITH STUDENT AND SUBJECT COUNTS
+// ==============================================
 
-    // ==========================================
-    // DSMS MANAGE SUBJECTS
-    // BULK REGISTRATION VERSION
-    // ==========================================
+document.addEventListener("DOMContentLoaded", async function () {
 
     const db = window.dsmsSupabase;
     const $ = id => document.getElementById(id);
 
-    const subjectForm = $("subjectForm");
-    const subjectTable = $("subjectTable");
+    const form = $("classForm");
+    const table = $("classTable");
     const message = $("message");
     const saveButton = $("saveButton");
-    const classId = $("classId");
-    const filterClass = $("filterClass");
-    const subjectUuid = $("subjectUuid");
-    const subjectNames = $("subjectNames");
-    const cancelButton = $("cancelButton");
-    const totalSubjects = $("totalSubjects");
-    const activeSubjects = $("activeSubjects");
-    const inactiveSubjects = $("inactiveSubjects");
-    const searchSubject = $("searchSubject");
-    const departmentWrap = $("departmentWrap");
-    const departmentSelect = $("departmentSelect");
-    const formHeading = $("formHeading");
-    const refreshButton = $("refreshButton");
 
     let classes = [];
-    let displayedSubjects = [];
-    let editingAssignmentId = null;
 
-    // ==========================================
-    // MESSAGE
-    // ==========================================
-
-    function showMessage(text, type = "info") {
-        if (!message) return;
-
+    function showMessage(text, type) {
         message.textContent = text;
         message.className = "message " + type;
     }
 
     function clearMessage() {
-        if (!message) return;
-
         message.textContent = "";
         message.className = "message";
     }
 
-    function setClassLoadingText(text) {
-        [classId, filterClass].forEach(select => {
-            if (!select) return;
-
-            select.innerHTML = "";
-
-            const option = document.createElement("option");
-            option.value = "";
-            option.textContent = text;
-
-            select.appendChild(option);
-        });
-    }
-
-    // ==========================================
-    // CHECK HTML ELEMENTS
-    // ==========================================
-
-    const requiredElements = [
-        ["subjectForm", subjectForm],
-        ["subjectTable", subjectTable],
-        ["classId", classId],
-        ["filterClass", filterClass],
-        ["subjectNames", subjectNames],
-        ["departmentWrap", departmentWrap],
-        ["departmentSelect", departmentSelect]
-    ];
-
-    const missingElements = requiredElements
-        .filter(item => !item[1])
-        .map(item => item[0]);
-
-    if (missingElements.length) {
-        setClassLoadingText("Page elements missing");
-
-        showMessage(
-            "Missing HTML elements: " +
-            missingElements.join(", ") +
-            ". Make sure you replaced manage-subjects.html.",
-            "error"
-        );
-
-        console.error("Missing elements:", missingElements);
-        return;
-    }
-
-    if (!db) {
-        setClassLoadingText("Supabase unavailable");
-
-        showMessage(
-            "Supabase connection not found. Check supabase.js.",
-            "error"
-        );
-
-        return;
-    }
-
-    // ==========================================
-    // HELPERS
-    // ==========================================
-
-    function normalise(value) {
-        return String(value || "")
-            .trim()
-            .replace(/\s+/g, " ")
-            .toLowerCase();
-    }
-
-    function isSSS(name) {
-        return normalise(name).startsWith("sss");
-    }
-
     function escapeHTML(value) {
-        return String(value ?? "").replace(/[&<>"']/g, char => ({
+        return String(value ?? "").replace(/[&<>"']/g, c => ({
             "&": "&amp;",
             "<": "&lt;",
             ">": "&gt;",
             '"': "&quot;",
-            "'": "&#039;"
-        })[char]);
+            "'": "&#39;"
+        })[c]);
     }
 
-    function departmentLabel(value) {
-        return value || "All Departments";
+    if (!db) {
+        showMessage("Supabase connection not found. Check supabase.js.", "error");
+        return;
     }
 
-    function isYoruba(name) {
-        return normalise(name) === "yoruba";
-    }
+    // VERIFY ADMIN
 
-    // ==========================================
-    // ADMIN VERIFICATION
-    // ==========================================
+    try {
+        const { data: sessionData, error: sessionError } =
+            await db.auth.getSession();
 
-    async function verifyAdmin() {
-        try {
-            const { data, error } = await db.auth.getUser();
+        if (sessionError) throw sessionError;
 
-            if (error) throw error;
+        const user = sessionData.session?.user;
 
-            if (!data?.user) {
-                showMessage(
-                    "Please log in as administrator.",
-                    "error"
-                );
-                return false;
-            }
-
-            const { data: admin, error: adminError } = await db
-                .from("admin_users")
-                .select("user_id")
-                .eq("user_id", data.user.id)
-                .maybeSingle();
-
-            if (adminError) throw adminError;
-
-            if (!admin) {
-                showMessage(
-                    "Administrator access could not be verified.",
-                    "error"
-                );
-                return false;
-            }
-
-            return true;
-
-        } catch (error) {
-            console.error("Admin verification:", error);
-
-            showMessage(
-                "Admin verification failed: " + error.message,
-                "error"
-            );
-
-            return false;
+        if (!user) {
+            location.href = "adml.html";
+            return;
         }
+
+        const { data: admin, error } = await db
+            .from("admin_users")
+            .select("user_id")
+            .eq("user_id", user.id)
+            .maybeSingle();
+
+        if (error) throw error;
+
+        if (!admin) {
+            await db.auth.signOut();
+            location.href = "adml.html";
+            return;
+        }
+
+    } catch (error) {
+        showMessage("Access error: " + error.message, "error");
+        return;
     }
 
-    // ==========================================
-    // LOAD CLASSES
-    // ==========================================
-
-    function fillClassSelect(select, placeholder) {
-        select.innerHTML = "";
-
-        const first = document.createElement("option");
-        first.value = "";
-        first.textContent = placeholder;
-
-        select.appendChild(first);
-
-        classes.forEach(item => {
-            const option = document.createElement("option");
-
-            option.value = item.id;
-            option.textContent = item.class_name;
-
-            select.appendChild(option);
-        });
-    }
+    // LOAD CLASSES AND COUNTS
 
     async function loadClasses() {
-        setClassLoadingText("Loading classes...");
+
+        table.innerHTML =
+            '<tr><td colspan="7">Loading classes...</td></tr>';
 
         try {
-            const { data, error } = await db
-                .from("classes")
-                .select("id, class_name, is_active")
-                .eq("is_active", true)
-                .order("class_name");
 
-            if (error) throw error;
+            const [
+                classResult,
+                studentResult,
+                subjectResult
+            ] = await Promise.all([
 
-            classes = data || [];
+                db.from("classes")
+                    .select("id,class_name,is_active,created_at")
+                    .order("class_name", { ascending: true }),
 
-            if (!classes.length) {
-                setClassLoadingText("No active classes found");
+                db.from("students")
+                    .select("class_name")
+                    .is("deleted_at", null),
 
-                showMessage(
-                    "No active classes were found.",
-                    "error"
-                );
+                db.from("subjects")
+                    .select("class_id")
 
-                return false;
-            }
+            ]);
 
-            fillClassSelect(classId, "Select Class");
-            fillClassSelect(filterClass, "Select Class");
+            if (classResult.error) throw classResult.error;
+            if (studentResult.error) throw studentResult.error;
+            if (subjectResult.error) throw subjectResult.error;
 
-            console.log("DSMS classes loaded:", classes);
+            const studentCounts = {};
+            const subjectCounts = {};
 
-            return true;
+            // COUNT STUDENTS BY CLASS NAME
 
-        } catch (error) {
-            console.error("Class loading error:", error);
+            (studentResult.data || []).forEach(student => {
 
-            setClassLoadingText("Could not load classes");
+                const key = String(student.class_name || "")
+                    .trim()
+                    .toLowerCase();
 
-            showMessage(
-                "Class loading error: " + error.message,
-                "error"
-            );
-
-            return false;
-        }
-    }
-
-    // ==========================================
-    // DEPARTMENT FIELD
-    // ==========================================
-
-    function updateDepartmentField() {
-        const selected = classes.find(
-            item => item.id === classId.value
-        );
-
-        const show = !!selected && isSSS(selected.class_name);
-
-        departmentWrap.classList.toggle("hidden", !show);
-        departmentSelect.required = show;
-
-        if (!show) {
-            departmentSelect.value = "";
-        }
-    }
-
-    // ==========================================
-    // RESET FORM
-    // ==========================================
-
-    function resetForm() {
-        subjectForm.reset();
-
-        subjectUuid.value = "";
-        editingAssignmentId = null;
-
-        formHeading.textContent = "Register Class Subjects";
-
-        saveButton.textContent = "Save All Subjects";
-        saveButton.disabled = false;
-
-        cancelButton.classList.add("hidden");
-
-        updateDepartmentField();
-    }
-
-    // ==========================================
-    // STATISTICS
-    // ==========================================
-
-    function updateStats(rows) {
-        totalSubjects.textContent = rows.length;
-
-        const activeCount = rows.filter(row =>
-            row.is_active !== false &&
-            normalise(row.status) !== "inactive"
-        ).length;
-
-        activeSubjects.textContent = activeCount;
-        inactiveSubjects.textContent = rows.length - activeCount;
-    }
-
-    // ==========================================
-    // LOAD SUBJECTS
-    // ==========================================
-
-    async function loadSubjects() {
-        clearMessage();
-
-        const selectedClassId = filterClass.value;
-
-        if (!selectedClassId) {
-            subjectTable.innerHTML =
-                '<tr><td colspan="6">Select a class to view subjects.</td></tr>';
-
-            displayedSubjects = [];
-            updateStats([]);
-            return;
-        }
-
-        const selectedClass = classes.find(
-            item => item.id === selectedClassId
-        );
-
-        if (!selectedClass) return;
-
-        try {
-            let rows = [];
-
-            if (isSSS(selectedClass.class_name)) {
-
-                const { data: assignments, error: assignmentError } =
-                    await db
-                        .from("class_subjects")
-                        .select("id, class_name, department, subject_id")
-                        .eq("class_name", selectedClass.class_name);
-
-                if (assignmentError) throw assignmentError;
-
-                const ids = [
-                    ...new Set(
-                        (assignments || []).map(item => item.subject_id)
-                    )
-                ];
-
-                if (ids.length) {
-                    const { data: subjects, error: subjectError } =
-                        await db
-                            .from("subjects")
-                            .select(
-                                "id, subject_name, class_id, is_active, status, created_at"
-                            )
-                            .eq("class_id", selectedClassId)
-                            .in("id", ids)
-                            .order("subject_name");
-
-                    if (subjectError) throw subjectError;
-
-                    const subjectMap = new Map(
-                        (subjects || []).map(item => [item.id, item])
-                    );
-
-                    rows = (assignments || [])
-                        .map(assignment => {
-                            const subject = subjectMap.get(
-                                assignment.subject_id
-                            );
-
-                            if (!subject) return null;
-
-                            return {
-                                ...subject,
-                                assignment_id: assignment.id,
-                                department: assignment.department
-                            };
-                        })
-                        .filter(Boolean);
+                if (key) {
+                    studentCounts[key] =
+                        (studentCounts[key] || 0) + 1;
                 }
+            });
 
-            } else {
+            // COUNT SUBJECTS BY CLASS UUID
 
-                const { data: subjects, error } = await db
-                    .from("subjects")
-                    .select(
-                        "id, subject_name, class_id, is_active, status, created_at"
-                    )
-                    .eq("class_id", selectedClassId)
-                    .order("subject_name");
+            (subjectResult.data || []).forEach(subject => {
 
-                if (error) throw error;
+                const key = subject.class_id;
 
-                rows = (subjects || []).map(subject => ({
-                    ...subject,
-                    assignment_id: null,
-                    department: null
-                }));
-            }
+                if (key) {
+                    subjectCounts[key] =
+                        (subjectCounts[key] || 0) + 1;
+                }
+            });
 
-            displayedSubjects = rows;
+            classes = (classResult.data || []).map(c => {
 
-            updateStats(rows);
-            renderSubjects();
+                const key = String(c.class_name || "")
+                    .trim()
+                    .toLowerCase();
+
+                return {
+                    ...c,
+                    student_count: studentCounts[key] || 0,
+                    subject_count: subjectCounts[c.id] || 0
+                };
+            });
+
+            displayClasses();
 
         } catch (error) {
-            console.error("Subject loading error:", error);
 
-            showMessage(
-                "Could not load subjects: " + error.message,
-                "error"
-            );
+            table.innerHTML =
+                '<tr><td colspan="7">Unable to load classes.</td></tr>';
+
+            throw error;
         }
     }
 
-    // ==========================================
-    // DISPLAY SUBJECTS
-    // ==========================================
+    // DISPLAY CLASSES
 
-    function renderSubjects() {
-        const search = normalise(searchSubject?.value || "");
+    function displayClasses() {
 
-        const rows = displayedSubjects.filter(row =>
-            normalise(row.subject_name).includes(search)
-        );
-
-        if (!rows.length) {
-            subjectTable.innerHTML =
-                '<tr><td colspan="6">No subjects found for this class.</td></tr>';
+        if (!classes.length) {
+            table.innerHTML =
+                '<tr><td colspan="7">No classes registered yet.</td></tr>';
             return;
         }
 
-        subjectTable.innerHTML = rows.map((row, index) => {
-            const isActive =
-                row.is_active !== false &&
-                normalise(row.status) !== "inactive";
+        table.innerHTML = classes.map((c, index) => {
 
-            const className =
-                classes.find(item => item.id === row.class_id)?.class_name || "";
+            const created = c.created_at
+                ? new Date(c.created_at).toLocaleDateString()
+                : "Not available";
 
             return `
                 <tr>
                     <td>${index + 1}</td>
-                    <td>${escapeHTML(row.subject_name)}</td>
-                    <td>${escapeHTML(className)}</td>
-                    <td>${escapeHTML(departmentLabel(row.department))}</td>
-                    <td>${isActive ? "Active" : "Inactive"}</td>
+                    <td>${escapeHTML(c.class_name)}</td>
+                    <td><strong>${c.student_count}</strong></td>
+                    <td><strong>${c.subject_count}</strong></td>
+                    <td>
+                        <span class="badge ${c.is_active ? "" : "inactive"}">
+                            ${c.is_active ? "Active" : "Inactive"}
+                        </span>
+                    </td>
+                    <td>${escapeHTML(created)}</td>
                     <td>
                         <div class="actions">
-                            <button type="button"
-                                class="gold"
+                            <button class="gold"
                                 data-action="edit"
-                                data-id="${row.id}"
-                                data-assignment="${row.assignment_id || ""}">
+                                data-id="${escapeHTML(c.id)}">
                                 Edit
                             </button>
 
-                            <button type="button"
-                                class="${isActive ? "red" : "green"}"
+                            <button
+                                class="${c.is_active ? "grey" : "green"}"
                                 data-action="toggle"
-                                data-id="${row.id}">
-                                ${isActive ? "Deactivate" : "Activate"}
+                                data-id="${escapeHTML(c.id)}">
+                                ${c.is_active ? "Deactivate" : "Activate"}
                             </button>
                         </div>
                     </td>
@@ -478,623 +210,205 @@ document.addEventListener("DOMContentLoaded", async function () {
         }).join("");
     }
 
-    // ==========================================
-    // FIND EXISTING SUBJECT
-    // ==========================================
+    // RESET FORM
 
-    async function findExistingSubject(classID, name) {
-        const { data, error } = await db
-            .from("subjects")
-            .select("id, subject_name")
-            .eq("class_id", classID)
-            .ilike("subject_name", name)
-            .limit(1);
+    function resetForm() {
 
-        if (error) throw error;
-
-        return data?.[0] || null;
+        form.reset();
+        $("classUuid").value = "";
+        saveButton.textContent = "Add Class";
+        $("cancelButton").classList.add("hidden");
     }
 
-    // ==========================================
-    // CHECK DEPARTMENT ASSIGNMENT
-    // ==========================================
+    // EDIT CLASS
 
-    async function assignmentExists(className, subjectID, department) {
-        let query = db
-            .from("class_subjects")
-            .select("id")
-            .eq("class_name", className)
-            .eq("subject_id", subjectID);
+    function editClass(id) {
 
-        if (department === null) {
-            query = query.is("department", null);
-        } else {
-            query = query.eq("department", department);
-        }
+        const selectedClass = classes.find(c => c.id === id);
 
-        const { data, error } = await query.limit(1);
+        if (!selectedClass) return;
 
-        if (error) throw error;
+        $("classUuid").value = selectedClass.id;
+        $("className").value = selectedClass.class_name;
 
-        return !!(data && data.length);
-    }
+        saveButton.textContent = "Update Class";
+        $("cancelButton").classList.remove("hidden");
 
-    // ==========================================
-    // ADD ONE SUBJECT
-    // ==========================================
-
-    async function addOneSubject(name, selectedClass, department) {
-        const sss = isSSS(selectedClass.class_name);
-
-        // Yoruba must not be assigned to Science or ALL.
-        if (sss && isYoruba(name)) {
-            if (!["Arts", "Commercial"].includes(department)) {
-                return {
-                    success: false,
-                    message: "Yoruba is only allowed for Arts and Commercial."
-                };
-            }
-        }
-
-        let existing = await findExistingSubject(
-            selectedClass.id,
-            name
-        );
-
-        let subjectID;
-
-        if (existing) {
-            subjectID = existing.id;
-        } else {
-            const { data: created, error } = await db
-                .from("subjects")
-                .insert({
-                    subject_name: name,
-                    class_id: selectedClass.id,
-                    is_active: true,
-                    status: "active"
-                })
-                .select("id")
-                .single();
-
-            if (error) throw error;
-
-            subjectID = created.id;
-        }
-
-        // Non-SSS subjects are registered directly in subjects.
-        if (!sss) {
-            if (existing) {
-                return {
-                    success: false,
-                    message: `${name}: already exists in this class.`
-                };
-            }
-
-            return {
-                success: true,
-                message: `${name}: registered successfully.`
-            };
-        }
-
-        // SSS subject: allow the same subject record to be
-        // assigned to different departments.
-        const alreadyAssigned = await assignmentExists(
-            selectedClass.class_name,
-            subjectID,
-            department
-        );
-
-        if (alreadyAssigned) {
-            return {
-                success: false,
-                message: `${name}: already assigned to ${department || "All Departments"}.`
-            };
-        }
-
-        // Do not allow a common subject assignment to overlap
-        // with department-specific assignments.
-        if (department === null) {
-            const { data: otherAssignments, error } = await db
-                .from("class_subjects")
-                .select("id, department")
-                .eq("class_name", selectedClass.class_name)
-                .eq("subject_id", subjectID);
-
-            if (error) throw error;
-
-            if (otherAssignments?.length) {
-                return {
-                    success: false,
-                    message: `${name}: already has department-specific assignments. Do not add it as All Departments.`
-                };
-            }
-        } else {
-            const { data: commonAssignment, error } = await db
-                .from("class_subjects")
-                .select("id")
-                .eq("class_name", selectedClass.class_name)
-                .eq("subject_id", subjectID)
-                .is("department", null)
-                .limit(1);
-
-            if (error) throw error;
-
-            if (commonAssignment?.length) {
-                return {
-                    success: false,
-                    message: `${name}: already assigned to All Departments.`
-                };
-            }
-        }
-
-        const { error: assignmentError } = await db
-            .from("class_subjects")
-            .insert({
-                class_name: selectedClass.class_name,
-                department: department,
-                subject_id: subjectID
-            });
-
-        if (assignmentError) throw assignmentError;
-
-        return {
-            success: true,
-            message: `${name}: assigned to ${department || "All Departments"}.`
-        };
-    }
-
-    // ==========================================
-    // BULK SAVE SUBJECTS
-    // ==========================================
-
-    async function saveSubjects(event) {
-        event.preventDefault();
         clearMessage();
-
-        const selectedClass = classes.find(
-            item => item.id === classId.value
-        );
-
-        if (!selectedClass) {
-            showMessage("Please select a class first.", "error");
-            return;
-        }
-
-        if (subjectUuid.value) {
-            await updateExistingSubject(selectedClass);
-            return;
-        }
-
-        const names = [
-            ...new Set(
-                subjectNames.value
-                    .split(/\r?\n/)
-                    .map(name => name.trim().replace(/\s+/g, " "))
-                    .filter(Boolean)
-                    .filter((name, index, array) =>
-                        array.findIndex(item =>
-                            normalise(item) === normalise(name)
-                        ) === index
-                    )
-            )
-        ];
-
-        if (!names.length) {
-            showMessage(
-                "Enter at least one subject name.",
-                "error"
-            );
-            return;
-        }
-
-        const sss = isSSS(selectedClass.class_name);
-
-        let department = null;
-
-        if (sss) {
-            if (!departmentSelect.value) {
-                showMessage(
-                    "Select an SSS department first.",
-                    "error"
-                );
-                return;
-            }
-
-            department = departmentSelect.value === "ALL"
-                ? null
-                : departmentSelect.value;
-        }
-
-        // Yoruba cannot be registered for Science or ALL.
-        if (
-            sss &&
-            names.some(isYoruba) &&
-            !["Arts", "Commercial"].includes(department)
-        ) {
-            showMessage(
-                "Yoruba is only for Arts and Commercial. Select Arts or Commercial to register it.",
-                "error"
-            );
-            return;
-        }
-
-        saveButton.disabled = true;
-        saveButton.textContent = "Saving Subjects...";
-
-        let successful = 0;
-        let failed = 0;
-        const reports = [];
-
-        try {
-            for (const name of names) {
-                try {
-                    const result = await addOneSubject(
-                        name,
-                        selectedClass,
-                        department
-                    );
-
-                    reports.push(result.message);
-
-                    if (result.success) {
-                        successful++;
-                    } else {
-                        failed++;
-                    }
-
-                } catch (error) {
-                    failed++;
-
-                    reports.push(
-                        `${name}: ERROR - ${error.message}`
-                    );
-
-                    console.error("Subject save error:", name, error);
-                }
-            }
-
-            subjectNames.value = "";
-
-            filterClass.value = selectedClass.id;
-
-            await loadSubjects();
-
-            showMessage(
-                `Bulk registration completed. Successful: ${successful}. Not added: ${failed}. Details: ${reports.join(" | ")}`,
-                failed ? "info" : "success"
-            );
-
-            // Keep selected class and department ready for
-            // the next batch of subjects.
-            classId.value = selectedClass.id;
-            updateDepartmentField();
-
-            if (sss) {
-                departmentSelect.value =
-                    department === null ? "ALL" : department;
-            }
-
-        } catch (error) {
-            console.error("Bulk registration error:", error);
-
-            showMessage(
-                "Bulk registration failed: " + error.message,
-                "error"
-            );
-
-        } finally {
-            saveButton.disabled = false;
-            saveButton.textContent = "Save All Subjects";
-        }
+        form.scrollIntoView({ behavior: "smooth" });
     }
 
-    // ==========================================
-    // UPDATE EXISTING SUBJECT
-    // ==========================================
+    // ADD OR UPDATE CLASS
 
-    async function updateExistingSubject(selectedClass) {
-        const name = subjectNames.value.trim().replace(/\s+/g, " ");
+    form.addEventListener("submit", async function(event) {
 
-        if (!name) {
-            showMessage("Enter the subject name.", "error");
-            return;
-        }
+        event.preventDefault();
 
-        const sss = isSSS(selectedClass.class_name);
+        const id = $("classUuid").value;
+        const className = $("className").value.trim();
 
-        let department = null;
-
-        if (sss) {
-            if (!departmentSelect.value) {
-                showMessage("Select a department.", "error");
-                return;
-            }
-
-            department = departmentSelect.value === "ALL"
-                ? null
-                : departmentSelect.value;
-        }
-
-        if (
-            sss &&
-            isYoruba(name) &&
-            !["Arts", "Commercial"].includes(department)
-        ) {
-            showMessage(
-                "Yoruba is only allowed for Arts and Commercial.",
-                "error"
-            );
+        if (!className) {
+            showMessage("Enter a class name.", "error");
             return;
         }
 
         saveButton.disabled = true;
-        saveButton.textContent = "Updating...";
+        saveButton.textContent = "Saving...";
 
         try {
-            const { data: duplicates, error: duplicateError } = await db
-                .from("subjects")
+
+            let duplicateQuery = db
+                .from("classes")
                 .select("id")
-                .eq("class_id", selectedClass.id)
-                .ilike("subject_name", name)
-                .neq("id", subjectUuid.value);
+                .ilike("class_name", className);
+
+            if (id) {
+                duplicateQuery = duplicateQuery.neq("id", id);
+            }
+
+            const { data: duplicate, error: duplicateError } =
+                await duplicateQuery;
 
             if (duplicateError) throw duplicateError;
 
-            if (duplicates?.length) {
-                throw new Error(
-                    "Another subject with this name already exists in this class."
-                );
+            if (duplicate && duplicate.length) {
+                throw new Error("This class already exists.");
             }
 
-            const { error: updateError } = await db
-                .from("subjects")
-                .update({
-                    subject_name: name
-                })
-                .eq("id", subjectUuid.value);
+            if (id) {
 
-            if (updateError) throw updateError;
+                const { data, error } = await db
+                    .from("classes")
+                    .update({ class_name: className })
+                    .eq("id", id)
+                    .select("id");
 
-            if (sss) {
-                if (!editingAssignmentId) {
-                    throw new Error("SSS assignment could not be identified.");
+                if (error) throw error;
+
+                if (!data || !data.length) {
+                    throw new Error("Class was not updated. Check database permissions.");
                 }
 
-                // Check for duplicate assignment before changing.
-                const alreadyAssigned = await assignmentExists(
-                    selectedClass.class_name,
-                    subjectUuid.value,
-                    department
-                );
+                showMessage("Class updated successfully.", "success");
 
-                const currentRow = displayedSubjects.find(
-                    item => item.assignment_id === editingAssignmentId
-                );
+            } else {
 
-                const sameDepartment =
-                    currentRow &&
-                    (currentRow.department || null) === department;
-
-                if (alreadyAssigned && !sameDepartment) {
-                    throw new Error(
-                        "This subject is already assigned to that department."
-                    );
-                }
-
-                const { error: assignmentError } = await db
-                    .from("class_subjects")
-                    .update({
-                        department: department
+                const { data, error } = await db
+                    .from("classes")
+                    .insert({
+                        class_name: className,
+                        is_active: true
                     })
-                    .eq("id", editingAssignmentId);
+                    .select("id");
 
-                if (assignmentError) throw assignmentError;
+                if (error) throw error;
+
+                if (!data || !data.length) {
+                    throw new Error("Class was not saved. Check database permissions.");
+                }
+
+                showMessage("Class added successfully.", "success");
             }
-
-            const savedClassId = selectedClass.id;
 
             resetForm();
-
-            filterClass.value = savedClassId;
-
-            await loadSubjects();
-
-            showMessage(
-                "Subject updated successfully.",
-                "success"
-            );
+            await loadClasses();
 
         } catch (error) {
-            console.error("Update subject error:", error);
 
-            showMessage(
-                "Could not update subject: " + error.message,
-                "error"
-            );
+            showMessage("Save failed: " + error.message, "error");
 
         } finally {
+
             saveButton.disabled = false;
-            saveButton.textContent = "Save All Subjects";
+
+            saveButton.textContent =
+                $("classUuid").value ? "Update Class" : "Add Class";
         }
-    }
+    });
 
-    // ==========================================
-    // EDIT SUBJECT
-    // ==========================================
-
-    function editSubject(id, assignmentId) {
-        const row = displayedSubjects.find(item =>
-            item.id === id &&
-            String(item.assignment_id || "") ===
-            String(assignmentId || "")
-        );
-
-        if (!row) {
-            showMessage(
-                "Subject record not found. Refresh and try again.",
-                "error"
-            );
-            return;
-        }
-
-        subjectUuid.value = row.id;
-        subjectNames.value = row.subject_name;
-        classId.value = row.class_id;
-
-        editingAssignmentId = row.assignment_id;
-
-        updateDepartmentField();
-
-        const selectedClass = classes.find(
-            item => item.id === row.class_id
-        );
-
-        if (selectedClass && isSSS(selectedClass.class_name)) {
-            departmentSelect.value = row.department || "ALL";
-        }
-
-        formHeading.textContent = "Edit Subject";
-        saveButton.textContent = "Update Subject";
-        cancelButton.classList.remove("hidden");
-
-        window.scrollTo({
-            top: 0,
-            behavior: "smooth"
-        });
-    }
-
-    // ==========================================
     // ACTIVATE / DEACTIVATE
-    // ==========================================
 
-    async function toggleSubject(id) {
-        const row = displayedSubjects.find(
-            item => item.id === id
-        );
+    async function toggleClass(id) {
 
-        if (!row) return;
+        const selectedClass = classes.find(c => c.id === id);
 
-        const isActive =
-            row.is_active !== false &&
-            normalise(row.status) !== "inactive";
+        if (!selectedClass) return;
 
-        const newStatus = isActive ? "inactive" : "active";
+        const newStatus = !selectedClass.is_active;
 
-        if (!confirm(
-            `${isActive ? "Deactivate" : "Activate"} ${row.subject_name}?`
-        )) {
-            return;
-        }
+        const action = newStatus ? "Activate" : "Deactivate";
+
+        if (!confirm(`${action} ${selectedClass.class_name}?`)) return;
 
         try {
-            const { error } = await db
-                .from("subjects")
-                .update({
-                    is_active: !isActive,
-                    status: newStatus
-                })
-                .eq("id", id);
+
+            const { data, error } = await db
+                .from("classes")
+                .update({ is_active: newStatus })
+                .eq("id", id)
+                .select("id");
 
             if (error) throw error;
 
+            if (!data || !data.length) {
+                throw new Error("Class status was not changed.");
+            }
+
             showMessage(
-                `${row.subject_name} has been ${newStatus}.`,
+                `${selectedClass.class_name} ${newStatus ? "activated" : "deactivated"} successfully.`,
                 "success"
             );
 
-            await loadSubjects();
+            await loadClasses();
 
         } catch (error) {
-            console.error("Subject status error:", error);
 
-            showMessage(
-                "Could not update subject status: " + error.message,
-                "error"
-            );
+            showMessage("Status update failed: " + error.message, "error");
         }
     }
 
-    // ==========================================
-    // EVENT LISTENERS
-    // ==========================================
+    // TABLE BUTTON ACTIONS
 
-    subjectForm.addEventListener("submit", saveSubjects);
+    table.addEventListener("click", async function(event) {
 
-    classId.addEventListener("change", function () {
-        resetForm();
-        updateDepartmentField();
-    });
-
-    filterClass.addEventListener("change", async function () {
-        resetForm();
-        await loadSubjects();
-    });
-
-    searchSubject?.addEventListener("input", renderSubjects);
-
-    cancelButton?.addEventListener("click", function () {
-        resetForm();
-        clearMessage();
-    });
-
-    refreshButton?.addEventListener("click", loadSubjects);
-
-    subjectTable.addEventListener("click", async function (event) {
         const button = event.target.closest("button[data-action]");
 
         if (!button) return;
 
-        const action = button.dataset.action;
         const id = button.dataset.id;
+        const action = button.dataset.action;
 
-        if (action === "edit") {
-            editSubject(id, button.dataset.assignment);
-        }
+        button.disabled = true;
 
-        if (action === "toggle") {
-            await toggleSubject(id);
+        try {
+
+            if (action === "edit") {
+                editClass(id);
+            }
+
+            if (action === "toggle") {
+                await toggleClass(id);
+            }
+
+        } finally {
+
+            button.disabled = false;
         }
     });
 
-    // ==========================================
-    // START PAGE
-    // ==========================================
+    // CANCEL EDIT
+
+    $("cancelButton").addEventListener("click", function() {
+        resetForm();
+        clearMessage();
+    });
+
+    // INITIALIZE
 
     try {
-        setClassLoadingText("Loading classes...");
-
-        showMessage(
-            "Checking administrator access...",
-            "info"
-        );
-
-        const authorised = await verifyAdmin();
-
-        if (!authorised) {
-            setClassLoadingText("Administrator login required");
-            return;
-        }
-
-        const loaded = await loadClasses();
-
-        if (!loaded) return;
-
-        resetForm();
-
-        showMessage(
-            "Manage Subjects is ready. Select a class to begin.",
-            "success"
-        );
-
+        await loadClasses();
     } catch (error) {
-        console.error("Manage Subjects startup error:", error);
-
-        setClassLoadingText("Class loading failed");
-
-        showMessage(
-            "Page startup error: " + error.message,
-            "error"
-        );
+        showMessage("Initialization failed: " + error.message, "error");
     }
+
 });

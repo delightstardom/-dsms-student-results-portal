@@ -5,152 +5,351 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>DSMS | Manage Subjects</title>
+
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:Arial,sans-serif;background:#f2f5fa;color:#17233d}
-header{background:#10264b;color:white;text-align:center;padding:23px;border-bottom:5px solid #d6ad45}
+
+body{
+    font-family:Arial,sans-serif;
+    background:#f2f5fa;
+    color:#17233d;
+}
+
+header{
+    background:#10264b;
+    color:white;
+    text-align:center;
+    padding:23px;
+    border-bottom:5px solid #d6ad45;
+}
+
 header h1{font-size:22px;margin-bottom:7px}
 header p{color:#f3d77e;font-size:13px}
-main{width:95%;max-width:1150px;margin:30px auto}
-.panel{background:white;padding:24px;border-radius:10px;margin-bottom:20px;box-shadow:0 4px 15px #0000000b}
+
+main{
+    width:95%;
+    max-width:1150px;
+    margin:30px auto;
+}
+
+.panel{
+    background:white;
+    padding:24px;
+    border-radius:10px;
+    margin-bottom:20px;
+    box-shadow:0 4px 15px #0000000b;
+}
+
 h2{color:#10264b;margin-bottom:18px}
-.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-label{display:block;font-weight:bold;margin:15px 0 8px;font-size:14px}
-input,select{width:100%;padding:12px;border:1px solid #ccd3df;border-radius:6px;font-size:14px}
-button,.btn{padding:11px 16px;border:0;border-radius:6px;background:#10264b;color:white;font-weight:bold;cursor:pointer;text-decoration:none;font-size:13px}
+
+.topbar{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:12px;
+    flex-wrap:wrap;
+}
+
+label{
+    display:block;
+    font-weight:bold;
+    margin:15px 0 8px;
+    font-size:14px;
+}
+
+input,select,textarea{
+    width:100%;
+    padding:12px;
+    border:1px solid #ccd3df;
+    border-radius:6px;
+    font-size:14px;
+    font-family:Arial,sans-serif;
+}
+
+textarea{
+    min-height:150px;
+    resize:vertical;
+    line-height:1.7;
+}
+
+button,.btn{
+    padding:11px 16px;
+    border:0;
+    border-radius:6px;
+    background:#10264b;
+    color:white;
+    font-weight:bold;
+    cursor:pointer;
+    text-decoration:none;
+    font-size:13px;
+}
+
 button:disabled{opacity:.5;cursor:not-allowed}
 .gold{background:#b88922}
 .green{background:#176b35}
 .grey{background:#667085}
 .red{background:#a52828}
-.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}
-.stats{display:flex;gap:15px;flex-wrap:wrap;margin-top:18px}
-.stats div{background:#f2f5fa;padding:15px;border-radius:7px;flex:1;min-width:140px}
-.stats strong{display:block;color:#10264b;font-size:23px;margin-top:6px}
+
+.form-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:15px;
+}
+
+.stats{
+    display:flex;
+    gap:15px;
+    flex-wrap:wrap;
+    margin-top:18px;
+}
+
+.stats div{
+    background:#f2f5fa;
+    padding:15px;
+    border-radius:7px;
+    flex:1;
+    min-width:140px;
+}
+
+.stats strong{
+    display:block;
+    color:#10264b;
+    font-size:23px;
+    margin-top:6px;
+}
+
 .table-wrap{overflow-x:auto;margin-top:20px}
-table{width:100%;border-collapse:collapse;min-width:700px}
-th,td{text-align:left;padding:12px;border-bottom:1px solid #e1e6ef;font-size:13px}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+    min-width:700px;
+}
+
+th,td{
+    text-align:left;
+    padding:12px;
+    border-bottom:1px solid #e1e6ef;
+    font-size:13px;
+}
+
 th{background:#10264b;color:white}
+
 .actions{display:flex;gap:7px;flex-wrap:wrap}
 .actions button{padding:8px 10px}
-.message{display:none;margin-top:15px;padding:12px;border-radius:6px;font-size:13px;line-height:1.5}
+
+.message{
+    display:none;
+    margin-top:15px;
+    padding:12px;
+    border-radius:6px;
+    font-size:13px;
+    line-height:1.6;
+}
+
 .success{display:block;background:#e7f6ec;color:#176b35}
 .error{display:block;background:#fdecec;color:#a52828}
 .info{display:block;background:#eaf1fc;color:#10264b}
-.hint{font-size:13px;color:#667085;line-height:1.5;margin-top:9px}
+
+.hint{
+    font-size:13px;
+    color:#667085;
+    line-height:1.6;
+    margin-top:9px;
+}
+
 .hidden{display:none!important}
-footer{text-align:center;padding:25px;color:#667085;font-size:12px}
-@media(max-width:600px){.form-grid{grid-template-columns:1fr}.panel{padding:16px}}
+
+footer{
+    text-align:center;
+    padding:25px;
+    color:#667085;
+    font-size:12px;
+}
+
+@media(max-width:600px){
+    .form-grid{grid-template-columns:1fr}
+    .panel{padding:16px}
+}
 </style>
 </head>
+
 <body>
 
 <header>
-<h1>DELIGHT STARDOM MODEL SCHOOL</h1>
-<p>Chosen and Destined for Greatness</p>
+    <h1>DELIGHT STARDOM MODEL SCHOOL</h1>
+    <p>Chosen and Destined for Greatness</p>
 </header>
 
 <main>
 
 <section class="panel">
-<div class="topbar">
-<h2>Manage Subjects</h2>
-<a href="adml.html" class="btn">Back to Dashboard</a>
-</div>
 
-<div class="stats">
-<div>Total Subjects<strong id="totalSubjects">0</strong></div>
-<div>Active Subjects<strong id="activeSubjects">0</strong></div>
-<div>Inactive Subjects<strong id="inactiveSubjects">0</strong></div>
-</div>
+    <div class="topbar">
+        <h2>Manage Subjects</h2>
+        <a href="adml.html" class="btn">Back to Dashboard</a>
+    </div>
+
+    <div class="stats">
+        <div>Total Subjects<strong id="totalSubjects">0</strong></div>
+        <div>Active Subjects<strong id="activeSubjects">0</strong></div>
+        <div>Inactive Subjects<strong id="inactiveSubjects">0</strong></div>
+    </div>
+
 </section>
 
+
 <section class="panel">
-<h2 id="formHeading">Add New Subject</h2>
 
-<form id="subjectForm">
-<input type="hidden" id="subjectUuid">
+    <h2 id="formHeading">Register Class Subjects</h2>
 
-<div class="form-grid">
-<div>
-<label for="classId">Select Class</label>
-<select id="classId" required>
-<option value="">Loading classes...</option>
-</select>
-</div>
+    <form id="subjectForm">
 
-<div>
-<label for="subjectName">Subject Name</label>
-<input type="text" id="subjectName" placeholder="Enter subject name" required>
-</div>
+        <input type="hidden" id="subjectUuid">
 
-<div id="departmentWrap" class="hidden">
-<label for="departmentSelect">SSS Department Assignment</label>
-<select id="departmentSelect">
-<option value="">Select department</option>
-<option value="ALL">All Departments (Common Subject)</option>
-<option value="Science">Science</option>
-<option value="Arts">Arts</option>
-<option value="Commercial">Commercial</option>
-</select>
-<p class="hint">Choose All Departments if this subject is common to Science, Arts and Commercial.</p>
-</div>
-</div>
+        <!-- STEP 1: SELECT CLASS FIRST -->
+        <div>
+            <label for="classId">1. Select Class</label>
+            <select id="classId" required>
+                <option value="">Loading classes...</option>
+            </select>
+        </div>
 
-<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:20px">
-<button type="submit" id="saveButton">Save Subject</button>
-<button type="button" class="grey hidden" id="cancelButton">Cancel Edit</button>
-</div>
-</form>
+        <!-- STEP 2: SELECT SSS DEPARTMENT -->
+        <div id="departmentWrap" class="hidden">
 
-<div id="message" class="message"></div>
+            <label for="departmentSelect">
+                2. Select SSS Department
+            </label>
+
+            <select id="departmentSelect">
+                <option value="">Select department</option>
+                <option value="ALL">All Departments (Common Subject)</option>
+                <option value="Science">Science</option>
+                <option value="Arts">Arts</option>
+                <option value="Commercial">Commercial</option>
+            </select>
+
+            <p class="hint">
+                Yoruba is available to Arts and Commercial students only.
+                It cannot be assigned to Science or All Departments.
+                Other common subjects can be assigned to All Departments.
+            </p>
+
+        </div>
+
+        <!-- STEP 3: ENTER SUBJECTS -->
+        <div id="subjectEntryWrap">
+
+            <label for="subjectNames">
+                3. Enter Subject Names
+            </label>
+
+            <textarea
+                id="subjectNames"
+                placeholder="Enter one subject per line&#10;Example:&#10;English Language&#10;Mathematics&#10;Basic Science"
+                required
+            ></textarea>
+
+            <p class="hint">
+                Enter one subject per line. You can register several subjects
+                for the selected class or department together.
+            </p>
+
+        </div>
+
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:20px">
+
+            <button type="submit" id="saveButton">
+                Save All Subjects
+            </button>
+
+            <button
+                type="button"
+                class="grey hidden"
+                id="cancelButton">
+                Cancel Edit
+            </button>
+
+        </div>
+
+    </form>
+
+    <div id="message" class="message"></div>
+
 </section>
 
+
 <section class="panel">
-<div class="topbar">
-<h2>Subject List</h2>
-<button type="button" class="grey" id="refreshButton">Refresh</button>
-</div>
 
-<div class="form-grid">
-<div>
-<label for="filterClass">Filter by Class</label>
-<select id="filterClass">
-<option value="">Select Class</option>
-</select>
-</div>
-<div>
-<label for="searchSubject">Search Subject</label>
-<input type="search" id="searchSubject" placeholder="Search by subject name">
-</div>
-</div>
+    <div class="topbar">
+        <h2>Subject List</h2>
+        <button type="button" class="grey" id="refreshButton">
+            Refresh
+        </button>
+    </div>
 
-<div class="table-wrap">
-<table>
-<thead>
-<tr>
-<th>S/N</th>
-<th>Subject</th>
-<th>Class</th>
-<th>Department</th>
-<th>Status</th>
-<th>Actions</th>
-</tr>
-</thead>
-<tbody id="subjectTable">
-<tr><td colspan="6">Select a class to view subjects.</td></tr>
-</tbody>
-</table>
-</div>
-<p class="hint">For SSS classes, each row shows the department assigned to that subject. Common subjects are marked All Departments.</p>
+    <div class="form-grid">
+
+        <div>
+            <label for="filterClass">Filter by Class</label>
+            <select id="filterClass">
+                <option value="">Select Class</option>
+            </select>
+        </div>
+
+        <div>
+            <label for="searchSubject">Search Subject</label>
+            <input
+                type="search"
+                id="searchSubject"
+                placeholder="Search by subject name">
+        </div>
+
+    </div>
+
+    <div class="table-wrap">
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>S/N</th>
+                    <th>Subject</th>
+                    <th>Class</th>
+                    <th>Department</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+
+            <tbody id="subjectTable">
+                <tr>
+                    <td colspan="6">Select a class to view subjects.</td>
+                </tr>
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <p class="hint">
+        SSS subjects can be assigned to individual departments.
+        The same subject can be assigned to more than one department.
+        Common subjects are marked All Departments.
+    </p>
+
 </section>
 
 </main>
 
-<footer>&copy; 2026 Delight Stardom Model School. All Rights Reserved.</footer>
+<footer>
+    &copy; 2026 Delight Stardom Model School. All Rights Reserved.
+</footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase.js"></script>
 <script src="manage-subjects.js"></script>
+
 </body>
 </html>

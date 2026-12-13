@@ -1,634 +1,702 @@
 
-// ==============================================
-// DSMS RESULTS PORTAL
-// ALL STUDENTS MANAGEMENT
-// UPPERCASE PASSWORD UPDATE
-// SAFE DELETE AND RESTORE
-// ==============================================
+document.addEventListener("DOMContentLoaded", async () => {
 
-document.addEventListener("DOMContentLoaded", async function () {
+    "use strict";
+
+    // =====================================================
+    // DSMS APPROVE GENERATED RESULTS
+    // INDIVIDUAL STUDENT APPROVAL
+    // =====================================================
 
     const db = window.dsmsSupabase;
+
     const $ = id => document.getElementById(id);
 
-    const table = $("studentsTable");
-    const message = $("message");
-    const editForm = $("editForm");
+    const periodSelect = $("periodSelect");
+    const classSelect = $("classSelect");
+    const resultsTable = $("resultsTable");
+    const pageMessage = $("pageMessage");
+    const actionMessage = $("actionMessage");
+    const approveButton = $("approveButton");
+    const refreshButton = $("refreshButton");
 
-    let students = [];
+    const studentCount = $("studentCount");
+    const resultCount = $("resultCount");
+    const approvedCount = $("approvedCount");
 
-    function showMessage(text, type) {
-        if (!message) return;
-        message.textContent = text;
-        message.className = "message " + type;
-    }
+    let pendingResults = [];
+    let selectedStudents = new Set();
+    let approving = false;
+
+    // =====================================================
+    // SAFE HTML
+    // =====================================================
 
     function escapeHTML(value) {
-        return String(value ?? "").replace(/[&<>"']/g, c => ({
+        return String(value ?? "").replace(/[&<>"']/g, char => ({
             "&": "&amp;",
             "<": "&lt;",
             ">": "&gt;",
             '"': "&quot;",
             "'": "&#39;"
-        })[c]);
+        })[char]);
     }
 
-    function statusBadge(status) {
-        const css = status === "active" ? "active" : "inactive";
-        return `<span class="status ${css}">${escapeHTML(status)}</span>`;
+    // =====================================================
+    // MESSAGES
+    // =====================================================
+
+    function showPageMessage(message, type = "") {
+        pageMessage.className = "message " + type;
+        pageMessage.textContent = message;
     }
 
-    if (!db || !table || !editForm) {
-        showMessage(
-            "Required page elements or Supabase connection are missing.",
-            "error"
-        );
-        return;
+    function showActionMessage(message, type = "") {
+        actionMessage.className = "message " + type;
+        actionMessage.textContent = message;
     }
 
-    // ==========================================
-    // VERIFY ADMINISTRATOR
-    // ==========================================
+    // =====================================================
+    // TABLE SELECTION COLUMN
+    // =====================================================
 
-    try {
-        const { data: sessionData, error: sessionError } =
-            await db.auth.getSession();
+    function prepareTable() {
 
-        if (sessionError) throw sessionError;
+        const headerRow = resultsTable
+            .closest("table")
+            .querySelector("thead tr");
 
-        const user = sessionData.session?.user;
-
-        if (!user) {
-            location.href = "adml.html";
-            return;
+        if (!headerRow) {
+            throw new Error("The results table heading could not be found.");
         }
 
-        const { data: admin, error } = await db
+        if (!$("selectAllStudents")) {
+
+            const heading = document.createElement("th");
+
+            heading.innerHTML = `
+                <label style="display:flex;align-items:center;gap:7px;margin:0;color:white">
+                    <input
+                        type="checkbox"
+                        id="selectAllStudents"
+                        style="width:17px;height:17px;cursor:pointer"
+                    >
+                    Select All
+                </label>
+            `;
+
+            headerRow.insertBefore(heading, headerRow.firstElementChild);
+        }
+
+        const selectAll = $("selectAllStudents");
+
+        selectAll.addEventListener("change", function () {
+
+            selectedStudents.clear();
+
+            if (this.checked) {
+                getUniqueStudents().forEach(student => {
+                    selectedStudents.add(String(student.id));
+                });
+            }
+
+            displayPendingResults();
+            updateSelectionControls();
+        });
+    }
+
+    // =====================================================
+    // UNIQUE STUDENTS
+    // =====================================================
+
+    function getUniqueStudents() {
+
+        const unique = new Map();
+
+        pendingResults.forEach(result => {
+
+            const student = result.students;
+
+            if (!student || !result.student_id) return;
+
+            const key = String(result.student_id);
+
+            if (!unique.has(key)) {
+                unique.set(key, {
+                    id: key,
+                    student_id: student.student_id,
+                    full_name: student.full_name
+                });
+            }
+        });
+
+        return [...unique.values()];
+    }
+
+    // =====================================================
+    // RESET DISPLAY
+    // =====================================================
+
+    function resetDisplay(message = "Select a session, term and class.") {
+
+        pendingResults = [];
+        selectedStudents.clear();
+
+        resultsTable.innerHTML = `
+            <tr>
+                <td colspan="9">${escapeHTML(message)}</td>
+            </tr>
+        `;
+
+        studentCount.textContent = "0";
+        resultCount.textContent = "0";
+
+        approveButton.disabled = true;
+
+        const selectAll = $("selectAllStudents");
+
+        if (selectAll) {
+            selectAll.checked = false;
+            selectAll.indeterminate = false;
+        }
+    }
+
+    // =====================================================
+    // UPDATE SELECTION CONTROLS
+    // =====================================================
+
+    function updateSelectionControls() {
+
+        const students = getUniqueStudents();
+
+        const selectedCount = selectedStudents.size;
+
+        const selectAll = $("selectAllStudents");
+
+        if (selectAll) {
+
+            selectAll.checked =
+                students.length > 0 &&
+                selectedCount === students.length;
+
+            selectAll.indeterminate =
+                selectedCount > 0 &&
+                selectedCount < students.length;
+        }
+
+        approveButton.disabled =
+            selectedCount === 0 || approving;
+
+        if (selectedCount > 0) {
+
+            approveButton.textContent =
+                `Approve Selected Students (${selectedCount})`;
+
+        } else {
+
+            approveButton.textContent =
+                "Approve Selected Students' Results";
+        }
+    }
+
+    // =====================================================
+    // VERIFY ADMINISTRATOR
+    // =====================================================
+
+    async function verifyAdmin() {
+
+        const { data: { user }, error } =
+            await db.auth.getUser();
+
+        if (error || !user) {
+            window.location.href = "adml.html";
+            return false;
+        }
+
+        const { data: admin, error: adminError } = await db
             .from("admin_users")
             .select("user_id")
             .eq("user_id", user.id)
             .maybeSingle();
 
+        if (adminError || !admin) {
+
+            await db.auth.signOut();
+
+            window.location.href = "adml.html";
+
+            return false;
+        }
+
+        return true;
+    }
+
+    // =====================================================
+    // LOAD ACADEMIC PERIODS
+    // =====================================================
+
+    async function loadPeriods() {
+
+        const { data, error } = await db
+            .from("academic_periods")
+            .select("academic_session, term, is_current")
+            .order("created_at", { ascending: false });
+
         if (error) throw error;
 
-        if (!admin) {
-            await db.auth.signOut();
-            location.href = "adml.html";
-            return;
-        }
-
-    } catch (error) {
-        showMessage("Access error: " + error.message, "error");
-        return;
-    }
-
-    // ==========================================
-    // CREATE PASSWORD FIELDS
-    // ==========================================
-
-    if (!$("editPin")) {
-
-        const pinBox = document.createElement("div");
-
-        pinBox.style.marginTop = "15px";
-
-        pinBox.innerHTML = `
-            <label for="editPin">New Student Password</label>
-
-            <input
-                type="text"
-                id="editPin"
-                autocomplete="off"
-                placeholder="Enter uppercase letters only"
-                title="Uppercase letters only"
-            >
-
-            <label for="editConfirmPin">Confirm New Password</label>
-
-            <input
-                type="text"
-                id="editConfirmPin"
-                autocomplete="off"
-                placeholder="Confirm new password"
-                title="Uppercase letters only"
-            >
-
-            <small>
-                Use uppercase letters only. Leave both fields blank
-                to keep the current password.
-            </small>
+        periodSelect.innerHTML = `
+            <option value="">Select academic session and term</option>
         `;
 
-        editForm.appendChild(pinBox);
-    }
+        const seen = new Set();
 
-    const editPin = $("editPin");
-    const editConfirmPin = $("editConfirmPin");
+        (data || []).forEach(period => {
 
-    // ==========================================
-    // UPPERCASE LETTERS ONLY
-    // ==========================================
+            const session = period.academic_session;
+            const term = period.term;
 
-    [editPin, editConfirmPin].forEach(input => {
+            const key = `${session}|||${term}`;
 
-        input.addEventListener("input", function () {
+            if (!session || !term || seen.has(key)) return;
 
-            this.value = this.value
-                .toUpperCase()
-                .replace(/[^A-Z]/g, "");
+            seen.add(key);
 
+            const option = document.createElement("option");
+
+            option.value = key;
+            option.textContent = `${session} - ${term}`;
+
+            if (period.is_current) {
+                option.dataset.current = "true";
+            }
+
+            periodSelect.appendChild(option);
         });
 
-    });
+        const currentOption = [...periodSelect.options].find(
+            option => option.dataset.current === "true"
+        );
 
-    // ==========================================
-    // LOAD STUDENTS
-    // ==========================================
-
-    async function loadStudents() {
-
-        table.innerHTML =
-            '<tr><td colspan="7">Loading students...</td></tr>';
-
-        try {
-
-            const { data, error } = await db
-                .from("students")
-                .select(
-                    "id,student_id,full_name,class_name,sex,status,deleted_at,created_at"
-                )
-                .is("deleted_at", null)
-                .order("full_name");
-
-            if (error) throw error;
-
-            students = data || [];
-
-            await updateStatistics();
-            populateClasses();
-            displayStudents();
-
-            if (message) message.className = "message";
-
-        } catch (error) {
-
-            table.innerHTML =
-                '<tr><td colspan="7">Unable to load students.</td></tr>';
-
-            showMessage(
-                "Loading failed: " + error.message,
-                "error"
-            );
+        if (currentOption) {
+            periodSelect.value = currentOption.value;
         }
     }
 
-    // ==========================================
-    // STATISTICS
-    // ==========================================
+    // =====================================================
+    // LOAD CLASSES
+    // =====================================================
 
-    async function updateStatistics() {
+    async function loadClasses() {
 
-        if ($("activeCount")) {
-            $("activeCount").textContent =
-                students.filter(s => s.status === "active").length;
-        }
+        const { data, error } = await db
+            .from("classes")
+            .select("class_name")
+            .eq("is_active", true)
+            .order("class_name");
 
-        if ($("inactiveCount")) {
-            $("inactiveCount").textContent =
-                students.filter(s => s.status === "inactive").length;
-        }
+        if (error) throw error;
 
-        if ($("totalCount")) {
-            $("totalCount").textContent = students.length;
-        }
+        classSelect.innerHTML = `
+            <option value="">Select class</option>
+        `;
 
-        if ($("deletedCount")) {
+        const uniqueClasses = [...new Set(
+            (data || [])
+                .map(item => item.class_name)
+                .filter(Boolean)
+        )];
 
-            try {
-
-                const { count, error } = await db
-                    .from("students")
-                    .select("id", { count: "exact", head: true })
-                    .not("deleted_at", "is", null);
-
-                if (error) throw error;
-
-                $("deletedCount").textContent = count ?? 0;
-
-            } catch (error) {
-
-                $("deletedCount").textContent = "—";
-
-                console.error(
-                    "Recycle Bin count:",
-                    error.message
-                );
-            }
-        }
-    }
-
-    // ==========================================
-    // CLASS FILTER
-    // ==========================================
-
-    function populateClasses() {
-
-        const select = $("classFilter");
-        if (!select) return;
-
-        const previous = select.value;
-
-        const classes = [...new Set(
-            students.map(s => s.class_name).filter(Boolean)
-        )].sort();
-
-        select.innerHTML =
-            '<option value="">All Classes</option>';
-
-        classes.forEach(className => {
+        uniqueClasses.forEach(className => {
 
             const option = document.createElement("option");
 
             option.value = className;
             option.textContent = className;
 
-            select.appendChild(option);
-
-        });
-
-        select.value = previous;
-    }
-
-    // ==========================================
-    // DISPLAY STUDENTS
-    // ==========================================
-
-    function displayStudents() {
-
-        const search = $("searchInput").value.toLowerCase().trim();
-        const selectedClass = $("classFilter").value;
-
-        const filtered = students.filter(s => {
-
-            const matchesSearch =
-                String(s.student_id).toLowerCase().includes(search) ||
-                String(s.full_name).toLowerCase().includes(search);
-
-            const matchesClass =
-                !selectedClass || s.class_name === selectedClass;
-
-            return matchesSearch && matchesClass;
-        });
-
-        if (!filtered.length) {
-
-            table.innerHTML =
-                '<tr><td colspan="7">No matching students found.</td></tr>';
-
-            return;
-        }
-
-        table.innerHTML = filtered.map((s, index) => `
-            <tr>
-                <td>${index + 1}</td>
-                <td>${escapeHTML(s.student_id)}</td>
-                <td>${escapeHTML(s.full_name)}</td>
-                <td>${escapeHTML(s.class_name)}</td>
-                <td>${escapeHTML(s.sex || "-")}</td>
-                <td>${statusBadge(s.status)}</td>
-                <td>
-                    <div class="actions">
-
-                        <button class="gold"
-                            data-action="edit"
-                            data-id="${escapeHTML(s.id)}">
-                            Edit
-                        </button>
-
-                        <button class="${s.status === "active" ? "grey" : "green"}"
-                            data-action="toggle"
-                            data-id="${escapeHTML(s.id)}">
-                            ${s.status === "active" ? "Deactivate" : "Activate"}
-                        </button>
-
-                        <button class="red"
-                            data-action="delete"
-                            data-id="${escapeHTML(s.id)}">
-                            Delete
-                        </button>
-
-                    </div>
-                </td>
-            </tr>
-        `).join("");
-    }
-
-    // ==========================================
-    // EDIT STUDENT
-    // ==========================================
-
-    function openEdit(id) {
-
-        const student = students.find(s => s.id === id);
-        if (!student) return;
-
-        $("editUuid").value = student.id;
-        $("editStudentId").value = student.student_id;
-        $("editFullName").value = student.full_name;
-        $("editClassName").value = student.class_name;
-        $("editSex").value = student.sex || "Male";
-        $("editStatus").value = student.status;
-
-        editPin.value = "";
-        editConfirmPin.value = "";
-
-        $("editPanel").classList.remove("hidden");
-
-        $("editPanel").scrollIntoView({
-            behavior: "smooth"
+            classSelect.appendChild(option);
         });
     }
 
-    // ==========================================
-    // SAVE STUDENT DETAILS AND PASSWORD
-    // ==========================================
+    // =====================================================
+    // DISPLAY PENDING RESULTS
+    // =====================================================
 
-    editForm.addEventListener("submit", async function(event) {
+    function displayPendingResults() {
 
-        event.preventDefault();
-
-        const id = $("editUuid").value;
-
-        const studentId = $("editStudentId").value.trim();
-        const fullName = $("editFullName").value.trim();
-        const className = $("editClassName").value.trim();
-
-        const pin = editPin.value;
-        const confirmPin = editConfirmPin.value;
-
-        if (!studentId || !fullName || !className) {
-            showMessage(
-                "Complete all required student details.",
-                "error"
-            );
+        if (!pendingResults.length) {
+            resetDisplay("No pending results found.");
             return;
         }
 
-        if (!["Male", "Female"].includes($("editSex").value)) {
-            showMessage("Select a valid student sex.", "error");
-            return;
-        }
+        // Group results by student.
+        const grouped = new Map();
 
-        if (!["active", "inactive"].includes($("editStatus").value)) {
-            showMessage("Select a valid student status.", "error");
-            return;
-        }
+        pendingResults.forEach(result => {
 
-        if (pin || confirmPin) {
+            const key = String(result.student_id);
 
-            if (!/^[A-Z]+$/.test(pin)) {
-                showMessage(
-                    "Password must contain uppercase letters only.",
-                    "error"
-                );
-                return;
+            if (!grouped.has(key)) {
+                grouped.set(key, []);
             }
 
-            if (pin !== confirmPin) {
-                showMessage(
-                    "The password entries do not match.",
-                    "error"
-                );
-                return;
-            }
-        }
+            grouped.get(key).push(result);
+        });
 
-        const updateData = {
-            student_id: studentId,
-            full_name: fullName,
-            class_name: className,
-            sex: $("editSex").value,
-            status: $("editStatus").value
-        };
+        let html = "";
 
-        const updateButton = $("updateButton");
+        for (const [studentKey, results] of grouped) {
 
-        updateButton.disabled = true;
-        updateButton.textContent = "Saving...";
+            const student = results[0].students || {};
 
-        try {
+            results.forEach((result, index) => {
 
-            // Update ordinary student details first.
-            const { data, error } = await db
-                .from("students")
-                .update(updateData)
-                .eq("id", id)
-                .is("deleted_at", null)
-                .select("id");
+                html += "<tr>";
 
-            if (error) throw error;
+                // One checkbox for the whole student.
+                if (index === 0) {
 
-            if (!data || data.length === 0) {
-                throw new Error(
-                    "Student details were not updated. Check administrator permissions."
-                );
-            }
+                    html += `
+                        <td rowspan="${results.length}" style="vertical-align:middle">
+                            <input
+                                type="checkbox"
+                                class="studentApprovalCheckbox"
+                                data-student-id="${escapeHTML(studentKey)}"
+                                ${selectedStudents.has(studentKey) ? "checked" : ""}
+                                style="width:18px;height:18px;cursor:pointer"
+                            >
+                        </td>
 
-            // Update password only if a new one was entered.
-            if (pin) {
+                        <td rowspan="${results.length}" style="vertical-align:middle">
+                            ${escapeHTML(student.student_id)}
+                        </td>
 
-                const { data: pinResult, error: pinError } = await db.rpc(
-                    "dsms_update_student_pin",
-                    {
-                        p_student_uuid: id,
-                        p_pin: pin
-                    }
-                );
-
-                if (pinError) {
-                    throw new Error(
-                        "Student details were saved, but password update failed: " +
-                        pinError.message
-                    );
+                        <td rowspan="${results.length}" style="vertical-align:middle">
+                            <strong>${escapeHTML(student.full_name)}</strong>
+                        </td>
+                    `;
                 }
 
-                if (!pinResult || pinResult.success !== true) {
-                    throw new Error(
-                        "Student details were saved, but password update was not confirmed."
-                    );
-                }
-            }
+                html += `
+                    <td>${escapeHTML(result.subject)}</td>
+                    <td>${escapeHTML(result.ca_score)}</td>
+                    <td>${escapeHTML(result.exam_score)}</td>
+                    <td>${escapeHTML(result.total_score ?? result.score)}</td>
+                    <td>${escapeHTML(result.grade)}</td>
+                    <td>${escapeHTML(result.remark)}</td>
+                `;
 
-            showMessage(
-                pin
-                    ? "Student details and password updated successfully."
-                    : "Student details updated successfully.",
-                "success"
-            );
-
-            $("editPanel").classList.add("hidden");
-
-            await loadStudents();
-
-        } catch (error) {
-
-            showMessage(
-                "Update result: " + error.message,
-                "error"
-            );
-
-            await loadStudents();
-
-        } finally {
-
-            updateButton.disabled = false;
-            updateButton.textContent = "Save Changes";
+                html += "</tr>";
+            });
         }
-    });
 
-    // ==========================================
-    // CANCEL EDIT
-    // ==========================================
+        resultsTable.innerHTML = html;
 
-    $("cancelEdit").addEventListener("click", function() {
-        $("editPanel").classList.add("hidden");
-    });
-
-    // ==========================================
-    // ACTIVATE / DEACTIVATE
-    // ==========================================
-
-    async function toggleStatus(id) {
-
-        const student = students.find(s => s.id === id);
-        if (!student) return;
-
-        const newStatus =
-            student.status === "active" ? "inactive" : "active";
-
-        if (!confirm(
-            `Change ${student.full_name}'s status to ${newStatus}?`
-        )) return;
-
-        try {
-
-            const { data, error } = await db
-                .from("students")
-                .update({ status: newStatus })
-                .eq("id", id)
-                .is("deleted_at", null)
-                .select("id");
-
-            if (error) throw error;
-
-            if (!data || data.length === 0) {
-                throw new Error("Student status was not changed.");
-            }
-
-            showMessage(
-                "Student status updated successfully.",
-                "success"
-            );
-
-            await loadStudents();
-
-        } catch (error) {
-
-            showMessage(
-                "Status update failed: " + error.message,
-                "error"
-            );
-        }
+        updateSelectionControls();
     }
 
-    // ==========================================
-    // SAFE SOFT DELETE
-    // ==========================================
+    // =====================================================
+    // CHECKBOX SELECTION
+    // =====================================================
 
-    async function deleteStudent(id) {
+    resultsTable.addEventListener("change", function(event) {
 
-        const student = students.find(s => s.id === id);
-        if (!student) return;
-
-        const confirmation = prompt(
-            `Move ${student.full_name} to the Recycle Bin?\n\nTheir results will be preserved.\n\nType DELETE to confirm.`
+        const checkbox = event.target.closest(
+            ".studentApprovalCheckbox"
         );
 
-        if (confirmation !== "DELETE") return;
+        if (!checkbox) return;
+
+        const studentId = checkbox.dataset.studentId;
+
+        if (checkbox.checked) {
+
+            selectedStudents.add(studentId);
+
+        } else {
+
+            selectedStudents.delete(studentId);
+        }
+
+        updateSelectionControls();
+    });
+
+    // =====================================================
+    // LOAD PENDING RESULTS
+    // =====================================================
+
+    async function loadPendingResults() {
+
+        showActionMessage("");
+
+        approvedCount.textContent = "0";
+
+        const periodValue = periodSelect.value;
+        const className = classSelect.value;
+
+        if (!periodValue || !className) {
+            resetDisplay();
+            return;
+        }
+
+        const [session, term] = periodValue.split("|||");
+
+        approveButton.disabled = true;
+        refreshButton.disabled = true;
+
+        resultsTable.innerHTML = `
+            <tr>
+                <td colspan="9">Loading results...</td>
+            </tr>
+        `;
+
+        selectedStudents.clear();
+
+        const { data, error } = await db
+            .from("results")
+            .select(`
+                id,
+                student_id,
+                subject,
+                ca_score,
+                exam_score,
+                score,
+                total_score,
+                grade,
+                remark,
+                approved,
+                students!inner (
+                    student_id,
+                    full_name,
+                    class_name,
+                    deleted_at
+                )
+            `)
+            .eq("academic_session", session)
+            .eq("term", term)
+            .eq("assessment_type", "full_term")
+            .eq("approved", false)
+            .eq("students.class_name", className)
+            .is("students.deleted_at", null)
+            .order("subject", { ascending: true });
+
+        refreshButton.disabled = false;
+
+        if (error) {
+
+            resetDisplay("Could not load results.");
+
+            showActionMessage(error.message, "error");
+
+            return;
+        }
+
+        pendingResults = data || [];
+
+        pendingResults.sort((a, b) => {
+
+            const nameA = a.students?.full_name || "";
+            const nameB = b.students?.full_name || "";
+
+            return nameA.localeCompare(nameB) ||
+                (a.subject || "").localeCompare(b.subject || "");
+        });
+
+        const uniqueStudents = getUniqueStudents();
+
+        studentCount.textContent = uniqueStudents.length;
+
+        resultCount.textContent = pendingResults.length;
+
+        if (!pendingResults.length) {
+
+            resetDisplay(
+                "No pending results found for this class and academic period. Results may already be approved or not yet generated."
+            );
+
+            return;
+        }
+
+        displayPendingResults();
+
+        showActionMessage(
+            `${pendingResults.length} pending subject results belonging to ${uniqueStudents.length} students. Tick the students whose results you want to approve.`,
+            "success"
+        );
+    }
+
+    // =====================================================
+    // APPROVE SELECTED STUDENTS ONLY
+    // =====================================================
+
+    async function approveResults() {
+
+        if (approving) return;
+
+        if (!pendingResults.length) {
+
+            showActionMessage(
+                "There are no pending results to approve.",
+                "error"
+            );
+
+            return;
+        }
+
+        const selectedIds = [...selectedStudents];
+
+        if (!selectedIds.length) {
+
+            showActionMessage(
+                "Please tick at least one student.",
+                "error"
+            );
+
+            return;
+        }
+
+        const selectedResults = pendingResults.filter(result =>
+            selectedStudents.has(String(result.student_id))
+        );
+
+        const selectedNames = getUniqueStudents()
+            .filter(student => selectedStudents.has(student.id))
+            .map(student => student.full_name);
+
+        const confirmation = window.confirm(
+            `You are about to approve the results of ${selectedIds.length} selected student(s).\n\n${selectedNames.join("\n")}\n\nTotal subject results to approve: ${selectedResults.length}\n\nOnly these selected students will be approved. Unticked students will remain unapproved.\n\nDo you want to continue?`
+        );
+
+        if (!confirmation) return;
+
+        const resultIds = selectedResults.map(result => result.id);
+
+        if (!resultIds.length) {
+
+            showActionMessage(
+                "No pending subject results were found for the selected students.",
+                "error"
+            );
+
+            return;
+        }
+
+        approving = true;
+
+        approveButton.disabled = true;
+        refreshButton.disabled = true;
+
+        showActionMessage(
+            "Approving selected students' results. Please wait...",
+            ""
+        );
 
         try {
 
             const { data, error } = await db
-                .from("students")
-                .update({
-                    deleted_at: new Date().toISOString()
-                })
-                .eq("id", id)
-                .is("deleted_at", null)
+                .from("results")
+                .update({ approved: true })
+                .in("id", resultIds)
+                .eq("approved", false)
                 .select("id");
 
             if (error) throw error;
 
-            if (!data || data.length === 0) {
-                throw new Error(
-                    "Student could not be moved to the Recycle Bin."
+            const numberApproved = (data || []).length;
+
+            approvedCount.textContent = numberApproved;
+
+            if (numberApproved !== resultIds.length) {
+
+                showActionMessage(
+                    `Only ${numberApproved} of ${resultIds.length} subject results were approved. Please refresh and check the remaining results.`,
+                    "error"
+                );
+
+            } else {
+
+                showActionMessage(
+                    `Success! ${selectedIds.length} student(s) and ${numberApproved} subject results have been approved. Unticked students remain unapproved.`,
+                    "success"
                 );
             }
 
-            showMessage(
-                "Student moved to Recycle Bin. Existing results are preserved.",
-                "success"
-            );
+            // Reload remaining pending results.
+            await loadPendingResults();
 
-            await loadStudents();
+            // Restore approval count after reload.
+            approvedCount.textContent = numberApproved;
 
         } catch (error) {
 
-            showMessage(
-                "Delete failed: " + error.message,
+            console.error("DSMS approval error:", error);
+
+            showActionMessage(
+                "Approval failed: " + error.message,
                 "error"
             );
-        }
-    }
-
-    // ==========================================
-    // TABLE ACTIONS
-    // ==========================================
-
-    table.addEventListener("click", async function(event) {
-
-        const button = event.target.closest("button[data-action]");
-        if (!button) return;
-
-        const id = button.dataset.id;
-        const action = button.dataset.action;
-
-        button.disabled = true;
-
-        try {
-
-            if (action === "edit") openEdit(id);
-            if (action === "toggle") await toggleStatus(id);
-            if (action === "delete") await deleteStudent(id);
 
         } finally {
 
-            button.disabled = false;
+            approving = false;
+
+            refreshButton.disabled = false;
+
+            updateSelectionControls();
         }
-    });
+    }
 
-    // ==========================================
-    // SEARCH, FILTER AND REFRESH
-    // ==========================================
+    // =====================================================
+    // EVENT LISTENERS
+    // =====================================================
 
-    $("searchInput").addEventListener("input", displayStudents);
-    $("classFilter").addEventListener("change", displayStudents);
-    $("refreshButton").addEventListener("click", loadStudents);
+    periodSelect.addEventListener("change", loadPendingResults);
 
-    // ==========================================
-    // START
-    // ==========================================
+    classSelect.addEventListener("change", loadPendingResults);
 
-    await loadStudents();
+    refreshButton.addEventListener("click", loadPendingResults);
+
+    approveButton.addEventListener("click", approveResults);
+
+    // =====================================================
+    // START PAGE
+    // =====================================================
+
+    try {
+
+        if (!db) {
+            throw new Error(
+                "Supabase connection was not found. Check supabase.js."
+            );
+        }
+
+        prepareTable();
+
+        const authorised = await verifyAdmin();
+
+        if (!authorised) return;
+
+        await Promise.all([
+            loadPeriods(),
+            loadClasses()
+        ]);
+
+        showPageMessage(
+            "Select the academic period and class to review pending results.",
+            "success"
+        );
+
+        if (periodSelect.value && classSelect.value) {
+            await loadPendingResults();
+        }
+
+    } catch (error) {
+
+        console.error("DSMS approval page error:", error);
+
+        showPageMessage(
+            error.message || "The approval page could not be loaded.",
+            "error"
+        );
+    }
 
 });

@@ -37,6 +37,7 @@ th{background:#10264b;color:white}
 .summary div{background:#f2f5fa;padding:15px;border-radius:7px;flex:1;min-width:140px}
 .summary strong{display:block;color:#10264b;font-size:22px;margin-top:6px}
 .save{margin-top:20px;width:100%;padding:15px}
+.hidden{display:none!important}
 footer{text-align:center;padding:25px;color:#667085;font-size:12px}
 @media(max-width:600px){.form-grid{grid-template-columns:1fr}.panel{padding:16px}}
 </style>
@@ -56,7 +57,7 @@ footer{text-align:center;padding:25px;color:#667085;font-size:12px}
 <a href="adml.html" class="btn">Back to Dashboard</a>
 </div>
 
-<p>Select the academic period, class and student. All subjects for that class will appear automatically.</p>
+<p>Select the academic period, class and student. For SSS classes, select the department before selecting a student.</p>
 
 <div class="form-grid">
 <div>
@@ -73,9 +74,19 @@ footer{text-align:center;padding:25px;color:#667085;font-size:12px}
 </select>
 </div>
 
+<div id="departmentWrap" class="hidden">
+<label>SSS Department</label>
+<select id="departmentSelect">
+<option value="">Select Department</option>
+<option value="Science">Science</option>
+<option value="Arts">Arts</option>
+<option value="Commercial">Commercial</option>
+</select>
+</div>
+
 <div>
 <label>Select Student</label>
-<select id="studentSelect">
+<select id="studentSelect" disabled>
 <option value="">Select class first</option>
 </select>
 </div>
@@ -110,18 +121,9 @@ footer{text-align:center;padding:25px;color:#667085;font-size:12px}
 </div>
 
 <div class="summary">
-<div>
-Total Subjects
-<strong id="subjectCount">0</strong>
-</div>
-<div>
-Subjects Scored
-<strong id="scoredCount">0</strong>
-</div>
-<div>
-Overall Total
-<strong id="overallTotal">0</strong>
-</div>
+<div>Total Subjects<strong id="subjectCount">0</strong></div>
+<div>Subjects Scored<strong id="scoredCount">0</strong></div>
+<div>Overall Total<strong id="overallTotal">0</strong></div>
 </div>
 
 <button type="button" class="save" id="saveButton" disabled>

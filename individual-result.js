@@ -25,36 +25,24 @@ document.addEventListener("DOMContentLoaded", async function () {
     // TEACHER SIGNATURE ASSIGNMENTS
     // ==================================================
 
-    const teacherAssignments = {
+    // ==================================================
+    // TEACHER SIGNATURE ASSIGNMENTS
+    // ==================================================
 
+    const teacherAssignments = {
         "KG ONE": "M. Samuel",
         "KG TWO": "M. Samuel",
-
         "NURSERY ONE": "M. Samuel",
         "NURSERY TWO": "E. Eniola",
-
         "PRIMARY ONE": "E. Eniola",
         "PRIMARY TWO": "E. Esther",
         "PRIMARY FOUR": "K. Keji",
-
-        "JSS1": "E. Esther",
-        "JSS 1": "E. Esther",
-
-        "JSS2": "A. Alabi",
-        "JSS 2": "A. Alabi",
-
-        "JSS3": "A. Alabi",
-        "JSS 3": "A. Alabi",
-
-        "SSS1": "A. Afeez",
-        "SSS 1": "A. Afeez",
-
-        "SSS2": "S. Sodiq",
-        "SSS 2": "S. Sodiq",
-
-        "SSS3": "S. Sodiq",
-        "SSS 3": "S. Sodiq"
-
+        "JSS ONE": "E. Esther",
+        "JSS TWO": "A. Alabi",
+        "JSS THREE": "A. Alabi",
+        "SSS ONE": "A. Afeez",
+        "SSS TWO": "S. Sodiq",
+        "SSS THREE": "S. Sodiq"
     };
 
     // ==================================================
@@ -62,31 +50,40 @@ document.addEventListener("DOMContentLoaded", async function () {
     // ==================================================
 
     function getClassKey(name) {
-
-        return String(name || "")
+        let key = String(name || "")
             .normalize("NFKC")
             .trim()
             .toUpperCase()
             .replace(/[_-]+/g, " ")
-            .replace(/\s+/g, " ")
-            .replace(/\s*(\d+)\s*$/, "$1");
+            .replace(/\s+/g, " ");
 
+        const numberWords = {
+            "1": "ONE",
+            "2": "TWO",
+            "3": "THREE",
+            "4": "FOUR"
+        };
+
+        key = key.replace(
+            /^(KG|NURSERY|PRIMARY|JSS|SSS)\s*(1|2|3|4)$/,
+            (match, prefix, number) =>
+                prefix + " " + numberWords[number]
+        );
+
+        return key;
     }
 
     function getTeacherSignature(className) {
-
         const classKey = getClassKey(className);
+        const signature = teacherAssignments[classKey] || "";
 
-        const signature = teacherAssignments[classKey];
-
-        console.log("Signature lookup:", {
+        console.log("DSMS Teacher Signature:", {
             originalClass: className,
             normalizedClass: classKey,
             teacher: signature || "NOT FOUND"
         });
 
-        return signature || "";
-
+        return signature;
     }
 
     // ==================================================

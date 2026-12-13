@@ -30,7 +30,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .green{background:#176b35}
 .grey{background:#667085}
 .table-wrap{overflow-x:auto}
-table{width:100%;border-collapse:collapse;min-width:800px}
+table{width:100%;border-collapse:collapse;min-width:900px}
 th,td{text-align:left;padding:13px;border-bottom:1px solid #e1e6ef;font-size:13px}
 th{background:#10264b;color:white}
 .status{padding:5px 9px;border-radius:15px;font-size:11px;font-weight:bold}
@@ -105,22 +105,25 @@ small{display:block;margin-top:7px;color:#667085}
                     <th>Student ID</th>
                     <th>Full Name</th>
                     <th>Class</th>
+                    <th>Department</th>
                     <th>Sex</th>
                     <th>Status</th>
                     <th>Actions</th>
                 </tr>
             </thead>
             <tbody id="studentsTable">
-                <tr><td colspan="7">Loading students...</td></tr>
+                <tr><td colspan="8">Loading students...</td></tr>
             </tbody>
         </table>
     </div>
 </div>
 
 <div class="panel hidden" id="editPanel">
+
     <h2>Edit Student Details</h2>
 
     <form id="editForm" novalidate>
+
         <input type="hidden" id="editUuid">
 
         <label for="editStudentId">Student ID</label>
@@ -130,7 +133,20 @@ small{display:block;margin-top:7px;color:#667085}
         <input id="editFullName" type="text" required>
 
         <label for="editClassName">Class</label>
-        <input id="editClassName" type="text" required>
+        <input id="editClassName" type="text" required placeholder="e.g. SSS ONE">
+
+        <div id="editDepartmentWrap" class="hidden">
+
+            <label for="editDepartment">Department</label>
+
+            <select id="editDepartment">
+                <option value="">Select Department</option>
+                <option value="Science">Science</option>
+                <option value="Arts">Arts</option>
+                <option value="Commercial">Commercial</option>
+            </select>
+
+        </div>
 
         <label for="editSex">Sex</label>
         <select id="editSex" required>
@@ -144,36 +160,38 @@ small{display:block;margin-top:7px;color:#667085}
             <option value="inactive">Inactive</option>
         </select>
 
-        <label for="editPin">New Student PIN (Optional)</label>
+        <label for="editPin">New Student Password (Optional)</label>
         <input
             type="password"
             id="editPin"
             inputmode="text"
             autocomplete="new-password"
             autocapitalize="characters"
-            placeholder="Leave blank to keep current PIN"
+            placeholder="Leave blank to keep current password"
         >
 
-        <label for="editConfirmPin">Confirm New PIN</label>
+        <label for="editConfirmPin">Confirm New Password</label>
         <input
             type="password"
             id="editConfirmPin"
             inputmode="text"
             autocomplete="new-password"
             autocapitalize="characters"
-            placeholder="Confirm new PIN"
+            placeholder="Confirm new password"
         >
 
         <small>
-            Use uppercase letters A-Z only. There is no PIN length limit.
-            Leave both PIN fields blank to keep the current PIN.
+            Use uppercase letters A-Z only. There is no password length limit.
+            Leave both password fields blank to keep the current password.
         </small>
 
         <div class="edit-buttons">
             <button type="button" id="updateButton">Save Changes</button>
             <button type="button" class="grey" id="cancelEdit">Cancel</button>
         </div>
+
     </form>
+
 </div>
 
 </main>

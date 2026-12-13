@@ -27,10 +27,16 @@ document.addEventListener("DOMContentLoaded", async function () {
     let students = [];
     let subjects = [];
     let previewData = [];
+
     let scoreMap = new Map();
+    let studentSubjects = new Map();
+
     let selectedPeriod = null;
     let selectedClass = null;
     let isLoading = false;
+
+    const normalise = value =>
+        String(value || "").trim().toUpperCase().replace(/\s+/g, " ");
 
     function showMessage(text, type = "status") {
         message.textContent = text;
@@ -52,6 +58,10 @@ document.addEventListener("DOMContentLoaded", async function () {
                 "'": "&#039;"
             }[char];
         });
+    }
+
+    function isSSS(className) {
+        return normalise(className).startsWith("SSS");
     }
 
     function gradeScore(score) {
@@ -78,6 +88,21 @@ document.addEventListener("DOMContentLoaded", async function () {
         return Number(value).toFixed(1).replace(/\.0$/, "");
     }
 
+    function ordinal(position) {
+        const lastTwo = position % 100;
+
+        if (lastTwo >= 11 && lastTwo <= 13) {
+            return position + "th";
+        }
+
+        switch (position % 10) {
+            case 1: return position + "st";
+            case 2: return position + "nd";
+            case 3: return position + "rd";
+            default: return position + "th";
+        }
+    }
+
     async function verifyAdmin() {
         const { data: authData, error: authError } =
             await db.auth.getUser();
@@ -94,7 +119,10 @@ document.addEventListener("DOMContentLoaded", async function () {
             .maybeSingle();
 
         if (error || !admin) {
-            showMessage("Access denied. Administrator account required.", "error");
+            showMessage(
+                "Access denied. Administrator account required.",
+                "error"
+            );
             return false;
         }
 
@@ -116,9 +144,11 @@ document.addEventListener("DOMContentLoaded", async function () {
 
         periods.forEach(period => {
             const option = document.createElement("option");
+
             option.value = period.id;
             option.textContent =
                 `${period.academic_session} - ${period.term}`;
+
             periodSelect.appendChild(option);
 
             if (period.is_current) {
@@ -143,8 +173,10 @@ document.addEventListener("DOMContentLoaded", async function () {
 
         classes.forEach(item => {
             const option = document.createElement("option");
+
             option.value = item.id;
             option.textContent = item.class_name;
+
             classSelect.appendChild(option);
         });
     }
@@ -153,7 +185,9 @@ document.addEventListener("DOMContentLoaded", async function () {
         students = [];
         subjects = [];
         previewData = [];
+
         scoreMap.clear();
+        studentSubjects.clear();
 
         totalStudents.textContent = "0";
         resultsReady.textContent = "0";
@@ -175,15 +209,163 @@ document.addEventListener("DOMContentLoaded", async function () {
         generateButton.disabled = true;
     }
 
+    // =================================================
+    // LOAD SUBJECTS FOR EACH STUDENT
+    // =================================================
+
+    async function loadClassSubjects(className, classID) {
+
+        // Ordinary classes continue using subjects.class_id.
+        if (!isSSS(className)) {
+
+            const { data, error } = await db
+                .from("subjects")
+                .select("id, subject_name, class_id, is_active")
+                .eq("class_id", classID)
+                .eq("is_active", true)
+                .order("subject_name");
+
+            if (error) throw error;
+
+            subjects = data || [];
+
+            students.forEach(student => {
+                studentSubjects.set(student.id, [...subjects]);
+            });
+
+            return;
+        }
+
+        // SSS subjects must come from class_subjects.
+        // This is what separates Science, Arts and Commercial.
+
+        const { data: assignmentData, error: assignmentError } =
+            await db
+                .from("class_subjects")
+                .select("id, class_name, department, subject_id")
+                .eq("class_name", className);
+
+        if (assignmentError) throw assignmentError;
+
+        const allAssignments = assignmentData || [];
+
+        if (!allAssignments.length) {
+            throw new Error(
+                "No SSS subject assignments were found for " +
+                className +
+                ". Please check Manage Subjects."
+            );
+        }
+
+        const subjectIDs = [
+            ...new Set(allAssignments.map(item => item.subject_id))
+        ];
+
+        const { data: subjectData, error: subjectError } = await db
+            .from("subjects")
+            .select("id, subject_name, class_id, is_active")
+            .in("id", subjectIDs)
+            .eq("is_active", true)
+            .order("subject_name");
+
+        if (subjectError) throw subjectError;
+
+        const activeSubjects = subjectData || [];
+
+        const subjectLookup = new Map(
+            activeSubjects.map(subject => [subject.id, subject])
+        );
+
+        // Every SSS student gets their own correct subject list.
+        students.forEach(student => {
+
+            const department = normalise(student.department);
+
+            if (!["SCIENCE", "ARTS", "COMMERCIAL"].includes(department)) {
+                throw new Error(
+                    student.full_name +
+                    " (" + student.student_id +
+                    ") has no valid SSS department. " +
+                    "Please correct the student's department in All Students."
+                );
+            }
+
+            const matchingAssignments = allAssignments.filter(assignment => {
+
+                const assignedDepartment =
+                    normalise(assignment.department);
+
+                const isCommon =
+                    assignment.department === null ||
+                    assignedDepartment === "ALL" ||
+                    assignedDepartment === "ALL DEPARTMENTS";
+
+                return isCommon || assignedDepartment === department;
+            });
+
+            const uniqueSubjects = new Map();
+
+            matchingAssignments.forEach(assignment => {
+                const subject = subjectLookup.get(assignment.subject_id);
+
+                if (subject) {
+                    uniqueSubjects.set(subject.id, subject);
+                }
+            });
+
+            const studentSubjectList = [...uniqueSubjects.values()]
+                .sort((a, b) =>
+                    a.subject_name.localeCompare(b.subject_name)
+                );
+
+            if (!studentSubjectList.length) {
+                throw new Error(
+                    "No active subjects found for " +
+                    student.full_name +
+                    " in the " + department + " department."
+                );
+            }
+
+            studentSubjects.set(student.id, studentSubjectList);
+        });
+
+        // Overall list is used for loading scores and displaying counts.
+        const allUniqueSubjects = new Map();
+
+        studentSubjects.forEach(list => {
+            list.forEach(subject => {
+                allUniqueSubjects.set(subject.id, subject);
+            });
+        });
+
+        subjects = [...allUniqueSubjects.values()]
+            .sort((a, b) =>
+                a.subject_name.localeCompare(b.subject_name)
+            );
+    }
+
+    // =================================================
+    // INDIVIDUAL STUDENT PREVIEW
+    // =================================================
+
     function getStudentPreview(studentId) {
+
         const student = students.find(item => item.id === studentId);
+
         if (!student) return null;
 
-        const records = subjects.map(subject => {
+        const requiredSubjects = studentSubjects.get(student.id) || [];
+
+        const records = requiredSubjects.map(subject => {
+
             const key = `${student.id}_${subject.id}`;
             const score = scoreMap.get(key);
 
-            if (!score) {
+            if (
+                !score ||
+                !validScore(score.ca_score) ||
+                !validScore(score.exam_score)
+            ) {
                 return {
                     subject,
                     complete: false
@@ -193,6 +375,14 @@ document.addEventListener("DOMContentLoaded", async function () {
             const ca = Number(score.ca_score);
             const exam = Number(score.exam_score);
             const total = ca + exam;
+
+            if (total > 100) {
+                return {
+                    subject,
+                    complete: false
+                };
+            }
+
             const grading = gradeScore(total);
 
             return {
@@ -207,10 +397,14 @@ document.addEventListener("DOMContentLoaded", async function () {
         });
 
         const completeRecords = records.filter(item => item.complete);
+
         const totalScore = completeRecords.reduce(
-            (sum, item) => sum + item.total, 0
+            (sum, item) => sum + item.total,
+            0
         );
 
+        // Average is based on the number of subjects
+        // assigned to THIS student's department.
         const average = completeRecords.length
             ? totalScore / completeRecords.length
             : 0;
@@ -226,20 +420,66 @@ document.addEventListener("DOMContentLoaded", async function () {
         };
     }
 
+    // =================================================
+    // CALCULATE CLASS POSITIONS USING AVERAGE
+    // =================================================
+
+    function calculatePositions() {
+
+        const allReady = previewData.length > 0 &&
+            previewData.every(item => item.ready);
+
+        if (!allReady) {
+            previewData.forEach(item => {
+                item.position = null;
+            });
+            return;
+        }
+
+        const ranked = [...previewData].sort(
+            (a, b) => b.average - a.average
+        );
+
+        let currentPosition = 0;
+        let previousAverage = null;
+
+        ranked.forEach((item, index) => {
+
+            const roundedAverage = Number(item.average.toFixed(2));
+
+            if (previousAverage === null ||
+                roundedAverage !== previousAverage) {
+                currentPosition = index + 1;
+            }
+
+            item.position = currentPosition;
+            previousAverage = roundedAverage;
+        });
+    }
+
+    // =================================================
+    // LOAD CLASS PREVIEW
+    // =================================================
+
     async function loadPreview() {
+
         if (isLoading) return;
 
         clearMessage();
 
         const periodId = periodSelect.value;
-        const classId = classSelect.value;
+        const classID = classSelect.value;
 
-        if (!periodId || !classId) {
-            showMessage("Please select both an academic period and a class.", "error");
+        if (!periodId || !classID) {
+            showMessage(
+                "Please select both an academic period and a class.",
+                "error"
+            );
             return;
         }
 
         isLoading = true;
+
         previewButton.disabled = true;
         refreshButton.disabled = true;
         generateButton.disabled = true;
@@ -247,19 +487,27 @@ document.addEventListener("DOMContentLoaded", async function () {
         resetPreview();
 
         try {
+
             selectedPeriod = periods.find(item => item.id === periodId);
-            selectedClass = classes.find(item => item.id === classId);
+            selectedClass = classes.find(item => item.id === classID);
 
             if (!selectedPeriod || !selectedClass) {
-                throw new Error("The selected academic period or class could not be found.");
+                throw new Error(
+                    "The selected academic period or class could not be found."
+                );
             }
 
-            showMessage("Loading students, subjects and scores...", "status");
+            showMessage(
+                "Loading students, department subjects and scores...",
+                "status"
+            );
 
-            // Load active, non-deleted students in this class.
+            // Load active students.
             const { data: studentData, error: studentError } = await db
                 .from("students")
-                .select("id, student_id, full_name, class_name, status")
+                .select(
+                    "id, student_id, full_name, class_name, status, department"
+                )
                 .eq("class_name", selectedClass.class_name)
                 .eq("status", "active")
                 .is("deleted_at", null)
@@ -277,36 +525,37 @@ document.addEventListener("DOMContentLoaded", async function () {
                 return;
             }
 
-            // Load subjects assigned directly to this class.
-            const { data: subjectData, error: subjectError } = await db
-                .from("subjects")
-                .select("id, subject_name, class_id, is_active")
-                .eq("class_id", selectedClass.id)
-                .eq("is_active", true)
-                .order("subject_name");
-
-            if (subjectError) throw subjectError;
-
-            subjects = subjectData || [];
+            // Load the correct subject list for each student.
+            await loadClassSubjects(
+                selectedClass.class_name,
+                selectedClass.id
+            );
 
             if (!subjects.length) {
-                classInfo.textContent =
-                    `No active subjects are assigned to ${selectedClass.class_name}.`;
-
-                showMessage("No active subjects are assigned to this class.", "error");
-                return;
+                throw new Error(
+                    "No active subjects are assigned to this class."
+                );
             }
 
-            // Load scores for the selected academic period.
-            const studentIds = students.map(item => item.id);
-            const subjectIds = subjects.map(item => item.id);
+            // Build the list of subject IDs needed by these students.
+            const requiredSubjectIDs = [
+                ...new Set(
+                    [...studentSubjects.values()]
+                        .flat()
+                        .map(subject => subject.id)
+                )
+            ];
+
+            const studentIDs = students.map(item => item.id);
 
             const { data: scoreData, error: scoreError } = await db
                 .from("student_scores")
-                .select("id, student_id, subject_id, academic_period_id, ca_score, exam_score")
+                .select(
+                    "id, student_id, subject_id, academic_period_id, ca_score, exam_score"
+                )
                 .eq("academic_period_id", periodId)
-                .in("student_id", studentIds)
-                .in("subject_id", subjectIds);
+                .in("student_id", studentIDs)
+                .in("subject_id", requiredSubjectIDs);
 
             if (scoreError) throw scoreError;
 
@@ -321,28 +570,39 @@ document.addEventListener("DOMContentLoaded", async function () {
                 getStudentPreview(student.id)
             );
 
+            calculatePositions();
+
             renderClassOverview();
             populateStudentSelect();
 
             totalStudents.textContent = students.length;
             totalSubjects.textContent = subjects.length;
 
-            const readyCount = previewData.filter(item => item.ready).length;
+            const readyCount = previewData.filter(
+                item => item.ready
+            ).length;
+
             resultsReady.textContent = readyCount;
 
             classInfo.textContent =
-                `${selectedClass.class_name} | ${selectedPeriod.academic_session} | ${selectedPeriod.term}`;
+                `${selectedClass.class_name} | ` +
+                `${selectedPeriod.academic_session} | ` +
+                `${selectedPeriod.term}`;
 
-            generateButton.disabled = readyCount !== students.length;
+            generateButton.disabled =
+                readyCount !== students.length;
 
             if (readyCount === students.length) {
+
                 showMessage(
-                    "Preview loaded successfully. All students have complete subject scores. You can inspect individual students before generating the class results.",
+                    "Preview loaded successfully. Every student has all the subjects assigned to their department. Class positions are calculated using average percentages.",
                     "success"
                 );
+
             } else {
+
                 showMessage(
-                    `${readyCount} of ${students.length} students have complete scores. Complete the missing scores before generating results.`,
+                    `${readyCount} of ${students.length} students have complete scores. Missing scores are checked against each student's own department subjects.`,
                     "status"
                 );
             }
@@ -353,31 +613,57 @@ document.addEventListener("DOMContentLoaded", async function () {
             }
 
         } catch (error) {
+
             console.error("Preview error:", error);
-            showMessage(error.message || "Unable to load result preview.", "error");
+
+            showMessage(
+                error.message || "Unable to load result preview.",
+                "error"
+            );
+
         } finally {
+
             isLoading = false;
+
             previewButton.disabled = false;
             refreshButton.disabled = false;
         }
     }
 
+    // =================================================
+    // CLASS OVERVIEW
+    // =================================================
+
     function renderClassOverview() {
+
         resultTable.innerHTML = "";
 
         previewData.forEach((item, index) => {
+
             const row = document.createElement("tr");
 
             const statusHTML = item.ready
                 ? '<span class="badge ready">Ready</span>'
                 : '<span class="badge missing">Incomplete</span>';
 
+            const positionText = item.position
+                ? formatScore(item.average) + "% (" +
+                    ordinal(item.position) + ")"
+                : item.ready
+                    ? formatScore(item.average) + "%"
+                    : item.completeRecords.length
+                        ? formatScore(item.average) + "%"
+                        : "—";
+
             row.innerHTML = `
                 <td>${index + 1}</td>
                 <td>${escapeHTML(item.student.full_name)}</td>
                 <td>${escapeHTML(item.student.student_id)}</td>
-                <td>${item.completeRecords.length} / ${subjects.length}</td>
-                <td>${item.completeRecords.length ? formatScore(item.average) : "—"}</td>
+                <td>
+                    ${item.completeRecords.length} /
+                    ${(studentSubjects.get(item.student.id) || []).length}
+                </td>
+                <td>${positionText}</td>
                 <td>${statusHTML}</td>
             `;
 
@@ -385,12 +671,19 @@ document.addEventListener("DOMContentLoaded", async function () {
         });
     }
 
+    // =================================================
+    // STUDENT SELECT
+    // =================================================
+
     function populateStudentSelect() {
+
         studentSelect.innerHTML =
             '<option value="">Select a student</option>';
 
         students.forEach(student => {
+
             const option = document.createElement("option");
+
             option.value = student.id;
             option.textContent =
                 `${student.full_name} (${student.student_id})`;
@@ -401,20 +694,62 @@ document.addEventListener("DOMContentLoaded", async function () {
         studentSelect.disabled = false;
     }
 
+    // =================================================
+    // INDIVIDUAL STUDENT REPORT PREVIEW
+    // =================================================
+
     function renderStudentPreview(studentId) {
+
         const item = getStudentPreview(studentId);
 
         if (!item) return;
+
+        const requiredCount =
+            (studentSubjects.get(item.student.id) || []).length;
 
         studentInfo.style.display = "block";
 
         studentInfo.innerHTML = `
             <h3>${escapeHTML(item.student.full_name)}</h3>
-            <p><strong>Student ID:</strong> ${escapeHTML(item.student.student_id)}</p>
-            <p><strong>Class:</strong> ${escapeHTML(item.student.class_name)}</p>
-            <p><strong>Subjects recorded:</strong> ${item.completeRecords.length} of ${subjects.length}</p>
-            <p><strong>Average:</strong> ${item.completeRecords.length ? formatScore(item.average) + "%" : "—"}</p>
-            <p><strong>Preview status:</strong>
+
+            <p>
+                <strong>Student ID:</strong>
+                ${escapeHTML(item.student.student_id)}
+            </p>
+
+            <p>
+                <strong>Class:</strong>
+                ${escapeHTML(item.student.class_name)}
+            </p>
+
+            ${isSSS(item.student.class_name) ? `
+                <p>
+                    <strong>Department:</strong>
+                    ${escapeHTML(item.student.department)}
+                </p>
+            ` : ""}
+
+            <p>
+                <strong>Subjects recorded:</strong>
+                ${item.completeRecords.length} of ${requiredCount}
+            </p>
+
+            <p>
+                <strong>Average:</strong>
+                ${item.completeRecords.length
+                    ? formatScore(item.average) + "%"
+                    : "—"}
+            </p>
+
+            <p>
+                <strong>Class position:</strong>
+                ${item.position
+                    ? ordinal(item.position)
+                    : "Pending complete class scores"}
+            </p>
+
+            <p>
+                <strong>Preview status:</strong>
                 ${item.ready
                     ? '<span class="badge ready">Ready</span>'
                     : '<span class="badge missing">Incomplete scores</span>'}
@@ -424,15 +759,21 @@ document.addEventListener("DOMContentLoaded", async function () {
         studentPreviewTable.innerHTML = "";
 
         item.records.forEach((record, index) => {
+
             const row = document.createElement("tr");
 
             if (!record.complete) {
+
                 row.innerHTML = `
                     <td>${index + 1}</td>
                     <td>${escapeHTML(record.subject.subject_name)}</td>
-                    <td colspan="5"><span class="badge missing">Score not entered</span></td>
+                    <td colspan="5">
+                        <span class="badge missing">Score not entered</span>
+                    </td>
                 `;
+
             } else {
+
                 row.innerHTML = `
                     <td>${index + 1}</td>
                     <td>${escapeHTML(record.subject.subject_name)}</td>
@@ -448,7 +789,12 @@ document.addEventListener("DOMContentLoaded", async function () {
         });
     }
 
+    // =================================================
+    // SEARCH STUDENTS
+    // =================================================
+
     function filterStudents() {
+
         const search = studentSearch.value.trim().toLowerCase();
 
         const filtered = students.filter(student =>
@@ -460,18 +806,23 @@ document.addEventListener("DOMContentLoaded", async function () {
             '<option value="">Select a student</option>';
 
         filtered.forEach(student => {
+
             const option = document.createElement("option");
+
             option.value = student.id;
             option.textContent =
                 `${student.full_name} (${student.student_id})`;
+
             studentSelect.appendChild(option);
         });
 
         studentSelect.disabled = filtered.length === 0;
 
         if (!filtered.length) {
+
             studentPreviewTable.innerHTML =
                 '<tr><td colspan="7" class="empty">No matching student found.</td></tr>';
+
             studentInfo.style.display = "none";
             return;
         }
@@ -480,7 +831,12 @@ document.addEventListener("DOMContentLoaded", async function () {
         renderStudentPreview(filtered[0].id);
     }
 
+    // =================================================
+    // GENERATE RESULTS
+    // =================================================
+
     async function generateResults() {
+
         if (isLoading) return;
 
         if (!students.length || !subjects.length || !selectedPeriod) {
@@ -491,33 +847,37 @@ document.addEventListener("DOMContentLoaded", async function () {
         const incomplete = previewData.filter(item => !item.ready);
 
         if (incomplete.length) {
+
             showMessage(
                 "Results cannot be generated. Some students still have missing or invalid subject scores.",
                 "error"
             );
+
             return;
         }
 
         const confirmed = window.confirm(
-            `Generate results for ${students.length} students in ${selectedClass.class_name} for ${selectedPeriod.academic_session} - ${selectedPeriod.term}?\n\nGenerated results will remain unapproved. Existing approved results will not be changed.`
+            `Generate results for ${students.length} students in ${selectedClass.class_name} for ${selectedPeriod.academic_session} - ${selectedPeriod.term}?\n\nEach student will receive results only for subjects assigned to their department.\n\nNewly generated records will remain unapproved.`
         );
 
         if (!confirmed) return;
 
         isLoading = true;
+
         generateButton.disabled = true;
         previewButton.disabled = true;
         refreshButton.disabled = true;
 
         try {
+
             showMessage("Checking existing results...", "status");
 
-            const studentIds = students.map(item => item.id);
+            const studentIDs = students.map(item => item.id);
 
             const { data: existingResults, error: existingError } = await db
                 .from("results")
                 .select("id, student_id, subject, approved")
-                .in("student_id", studentIds)
+                .in("student_id", studentIDs)
                 .eq("academic_session", selectedPeriod.academic_session)
                 .eq("term", selectedPeriod.term)
                 .eq("assessment_type", "full_term");
@@ -527,6 +887,7 @@ document.addEventListener("DOMContentLoaded", async function () {
             const existingMap = new Map();
 
             (existingResults || []).forEach(result => {
+
                 existingMap.set(
                     `${result.student_id}_${result.subject}`,
                     result
@@ -537,18 +898,40 @@ document.addEventListener("DOMContentLoaded", async function () {
             let updated = 0;
             let skippedApproved = 0;
 
-            const totalToProcess = students.length * subjects.length;
+            const totalToProcess = previewData.reduce(
+                (sum, item) => sum + item.records.length,
+                0
+            );
+
             let processed = 0;
 
             for (const student of students) {
-                for (const subject of subjects) {
+
+                const studentPreview = getStudentPreview(student.id);
+
+                if (!studentPreview || !studentPreview.ready) {
+                    throw new Error(
+                        "Incomplete scores detected for " +
+                        student.full_name +
+                        ". Please reload the preview."
+                    );
+                }
+
+                // IMPORTANT:
+                // Use this student's own department subject list.
+                const requiredSubjects =
+                    studentSubjects.get(student.id) || [];
+
+                for (const subject of requiredSubjects) {
 
                     const key = `${student.id}_${subject.id}`;
                     const score = scoreMap.get(key);
 
-                    if (!score ||
+                    if (
+                        !score ||
                         !validScore(score.ca_score) ||
-                        !validScore(score.exam_score)) {
+                        !validScore(score.exam_score)
+                    ) {
                         throw new Error(
                             `Invalid score found for ${student.full_name} - ${subject.subject_name}.`
                         );
@@ -586,8 +969,11 @@ document.addEventListener("DOMContentLoaded", async function () {
                     );
 
                     if (existing && existing.approved === true) {
+
                         skippedApproved++;
+
                     } else if (existing) {
+
                         const { error: updateError } = await db
                             .from("results")
                             .update(resultRecord)
@@ -597,7 +983,9 @@ document.addEventListener("DOMContentLoaded", async function () {
                         if (updateError) throw updateError;
 
                         updated++;
+
                     } else {
+
                         const { error: insertError } = await db
                             .from("results")
                             .insert(resultRecord);
@@ -617,31 +1005,39 @@ document.addEventListener("DOMContentLoaded", async function () {
             }
 
             showMessage(
-                `Result generation completed. ${inserted} new records inserted, ${updated} unapproved records updated, and ${skippedApproved} approved records left unchanged. All newly generated records remain pending approval.`,
+                `Result generation completed. ${inserted} new records inserted, ${updated} unapproved records updated, and ${skippedApproved} approved records left unchanged. Each student was processed using their own department subjects. Newly generated records remain pending approval.`,
                 "success"
             );
 
         } catch (error) {
+
             console.error("Generate results error:", error);
 
             showMessage(
                 error.message || "An error occurred while generating results.",
                 "error"
             );
+
         } finally {
+
             isLoading = false;
+
             generateButton.disabled = false;
             previewButton.disabled = false;
             refreshButton.disabled = false;
         }
     }
 
-    // Event listeners
+    // =================================================
+    // EVENT LISTENERS
+    // =================================================
+
     previewButton.addEventListener("click", loadPreview);
     refreshButton.addEventListener("click", loadPreview);
     generateButton.addEventListener("click", generateResults);
 
     studentSelect.addEventListener("change", function () {
+
         if (this.value) {
             renderStudentPreview(this.value);
         }
@@ -652,10 +1048,16 @@ document.addEventListener("DOMContentLoaded", async function () {
     periodSelect.addEventListener("change", resetPreview);
     classSelect.addEventListener("change", resetPreview);
 
-    // Initial setup
+    // =================================================
+    // INITIAL SETUP
+    // =================================================
+
     try {
+
         if (!db) {
-            throw new Error("Supabase connection not found. Check supabase.js.");
+            throw new Error(
+                "Supabase connection not found. Check supabase.js."
+            );
         }
 
         const isAdmin = await verifyAdmin();
@@ -673,8 +1075,13 @@ document.addEventListener("DOMContentLoaded", async function () {
         );
 
     } catch (error) {
+
         console.error("Initial loading error:", error);
-        showMessage(error.message || "Unable to load the page.", "error");
+
+        showMessage(
+            error.message || "Unable to load the page.",
+            "error"
+        );
     }
 
 });

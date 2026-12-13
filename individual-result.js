@@ -468,74 +468,82 @@ document.addEventListener("DOMContentLoaded", async function () {
 
     }
 
-    // ==================================================
-    // CALCULATE POSITION USING APPROVED RESULTS ONLY
-    // ==================================================
+    
+// ==================================================
+// CALCULATE POSITION USING ALL GENERATED RESULTS
+// APPROVAL STATUS DOES NOT AFFECT POSITION
+// ==================================================
 
-    async function calculatePosition(student, period) {
+async function calculatePosition(student, period) {
 
-        const studentIds = students.map(s => String(s.id));
+    const studentIds = students.map(s => String(s.id));
 
-        if (!studentIds.length) return "Not Available";
+    if (!studentIds.length) return "Not Available";
 
-        const { data, error } = await db
-            .from("results")
-            .select("student_id, score")
-            .in("student_id", studentIds)
-            .eq("academic_session", period.academic_session)
-            .eq("term", period.term)
-            .eq("assessment_type", "full_term")
-            .eq("approved", true);
+    const { data, error } = await db
+        .from("results")
+        .select("student_id, score")
+        .in("student_id", studentIds)
+        .eq("academic_session", period.academic_session)
+        .eq("term", period.term)
+        .eq("assessment_type", "full_term");
 
-        if (error) throw error;
+    if (error) throw error;
 
-        if (!data || !data.length) return "Not Available";
+    if (!data || !data.length) return "Not Available";
 
-        const totals = {};
+    const totals = {};
 
-        data.forEach(record => {
+    data.forEach(record => {
 
-            const id = String(record.student_id);
-            const score = Number(record.score);
+        const id = String(record.student_id);
+        const score = Number(record.score);
 
-            if (!Number.isFinite(score)) return;
+        if (
+            !studentIds.includes(id) ||
+            !Number.isFinite(score) ||
+            score < 0 ||
+            score > 100
+        ) return;
 
-            if (!totals[id]) {
-                totals[id] = {
-                    total: 0,
-                    subjects: 0
-                };
-            }
+        if (!totals[id]) {
+            totals[id] = {
+                total: 0,
+                subjects: 0
+            };
+        }
 
-            totals[id].total += score;
-            totals[id].subjects++;
+        totals[id].total += score;
+        totals[id].subjects++;
 
-        });
+    });
 
-        const ranking = Object.entries(totals)
-            .filter(([id, value]) =>
-                studentIds.includes(id) &&
-                value.subjects > 0
+    const ranking = Object.entries(totals)
+        .filter(([id, value]) =>
+            studentIds.includes(id) &&
+            value.subjects > 0
+        )
+        .map(([id, value]) => ({
+            id,
+            average: Number(
+                (value.total / value.subjects).toFixed(2)
             )
-            .map(([id, value]) => ({
-                id,
-                average: value.total / value.subjects
-            }))
-            .sort((a, b) => b.average - a.average);
+        }))
+        .sort((a, b) => b.average - a.average);
 
-        const studentRank = ranking.find(
-            item => item.id === String(student.id)
-        );
+    const studentRank = ranking.find(
+        item => item.id === String(student.id)
+    );
 
-        if (!studentRank) return "Not Available";
+    if (!studentRank) return "Not Available";
 
-        const position = ranking.filter(
-            item => item.average > studentRank.average
-        ).length + 1;
+    const position = ranking.filter(
+        item => item.average > studentRank.average
+    ).length + 1;
 
-        return ordinal(position);
+    return ordinal(position);
 
-    }
+}
 
     // ==================================================
     // LOAD INDIVIDUAL STUDENT RESULT

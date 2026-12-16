@@ -1,0 +1,719 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>DSMS | School Fees</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase.js"></script>
+
+<style>
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #f2f5fa;
+    color: #172033;
+}
+
+header {
+    background: #0b1b3a;
+    color: white;
+    padding: 25px 15px;
+    text-align: center;
+    border-bottom: 5px solid #d6a928;
+}
+
+header h1 {
+    font-size: 23px;
+    margin-bottom: 7px;
+}
+
+header p {
+    font-size: 13px;
+    color: #e4eaf5;
+}
+
+.container {
+    max-width: 850px;
+    margin: 25px auto;
+    padding: 0 15px 35px;
+}
+
+.top-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+}
+
+button {
+    border: none;
+    border-radius: 7px;
+    padding: 12px 17px;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.back-button {
+    background: #e1e7f0;
+    color: #172033;
+}
+
+.refresh-button {
+    background: #0b1b3a;
+    color: white;
+}
+
+.card {
+    background: white;
+    border-radius: 12px;
+    padding: 22px;
+    margin-bottom: 20px;
+    box-shadow: 0 3px 12px rgba(0,0,0,.06);
+}
+
+.card h2 {
+    color: #0b1b3a;
+    font-size: 18px;
+    margin-bottom: 17px;
+}
+
+.student-details {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+}
+
+.detail {
+    background: #f5f7fb;
+    padding: 13px;
+    border-radius: 7px;
+}
+
+.detail small {
+    display: block;
+    color: #647084;
+    margin-bottom: 6px;
+    font-size: 12px;
+}
+
+.detail strong {
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+.period {
+    background: #fff8e6;
+    border-left: 4px solid #d6a928;
+    padding: 14px;
+    border-radius: 6px;
+    margin-top: 18px;
+    font-size: 14px;
+}
+
+.pin-area {
+    max-width: 430px;
+    margin: 25px auto;
+    text-align: center;
+}
+
+.pin-area p {
+    color: #647084;
+    font-size: 14px;
+    line-height: 1.6;
+    margin-bottom: 15px;
+}
+
+.pin-area input {
+    width: 100%;
+    padding: 14px;
+    border: 1px solid #ccd4e0;
+    border-radius: 7px;
+    font-size: 17px;
+    text-align: center;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+}
+
+.submit-button {
+    width: 100%;
+    background: #0b1b3a;
+    color: white;
+}
+
+.message {
+    margin-top: 14px;
+    padding: 12px;
+    border-radius: 7px;
+    font-size: 13px;
+    display: none;
+    line-height: 1.5;
+}
+
+.error {
+    display: block;
+    background: #ffe9e9;
+    color: #a32121;
+}
+
+.success {
+    display: block;
+    background: #e6f7ec;
+    color: #176b36;
+}
+
+.fee-table-wrap {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 450px;
+}
+
+th, td {
+    padding: 14px 12px;
+    border-bottom: 1px solid #e5e9f0;
+    text-align: left;
+    font-size: 14px;
+}
+
+th {
+    background: #0b1b3a;
+    color: white;
+}
+
+td.amount, th.amount {
+    text-align: right;
+}
+
+.fee-type {
+    display: inline-block;
+    padding: 5px 8px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: bold;
+}
+
+.general {
+    background: #e8f0ff;
+    color: #174b91;
+}
+
+.special {
+    background: #fff0d5;
+    color: #885300;
+}
+
+.total-box {
+    background: #0b1b3a;
+    color: white;
+    padding: 22px;
+    border-radius: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    margin-top: 20px;
+}
+
+.total-box span {
+    font-size: 14px;
+}
+
+.total-box strong {
+    font-size: 23px;
+    color: #ffd76b;
+}
+
+.empty {
+    text-align: center;
+    padding: 25px 10px;
+    color: #647084;
+    line-height: 1.6;
+}
+
+.hidden {
+    display: none !important;
+}
+
+footer {
+    text-align: center;
+    padding: 20px;
+    color: #718096;
+    font-size: 12px;
+}
+
+@media(max-width: 520px) {
+    .student-details {
+        grid-template-columns: 1fr;
+    }
+
+    .total-box {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    header h1 {
+        font-size: 20px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>DELIGHT STARDOM MODEL SCHOOL</h1>
+    <p>DSMS STUDENT PORTAL</p>
+    <p>Chosen and Destined for Greatness</p>
+</header>
+
+<div class="container">
+
+    <div class="top-actions">
+        <button class="back-button" id="backButton">
+            ← Back to Dashboard
+        </button>
+
+        <button class="refresh-button hidden" id="refreshButton">
+            Refresh Fees
+        </button>
+    </div>
+
+    <div class="card">
+        <h2>School Fees Information</h2>
+
+        <div id="studentDetails" class="student-details">
+            <div class="detail">
+                <small>Student Name</small>
+                <strong id="studentName">Loading...</strong>
+            </div>
+
+            <div class="detail">
+                <small>Student ID</small>
+                <strong id="studentId">Loading...</strong>
+            </div>
+
+            <div class="detail">
+                <small>Class</small>
+                <strong id="studentClass">Loading...</strong>
+            </div>
+        </div>
+
+        <div class="period">
+            <strong>Academic Session:</strong>
+            <span id="academicSession">Not loaded</span>
+            <br><br>
+            <strong>Term:</strong>
+            <span id="academicTerm">Not loaded</span>
+        </div>
+    </div>
+
+    <div class="card" id="verificationCard">
+        <h2>Student Verification</h2>
+
+        <div class="pin-area">
+            <p>
+                Enter your student PIN to securely view the
+                school fees assigned to you.
+            </p>
+
+            <form id="feeForm">
+                <input
+                    type="password"
+                    id="studentPin"
+                    placeholder="Enter Student PIN"
+                    autocomplete="off"
+                    required
+                >
+
+                <button
+                    type="submit"
+                    class="submit-button"
+                    id="submitButton"
+                >
+                    View My School Fees
+                </button>
+            </form>
+
+            <div id="message" class="message"></div>
+        </div>
+    </div>
+
+    <div class="card hidden" id="feesCard">
+
+        <h2>My School Fees Breakdown</h2>
+
+        <div class="fee-table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>S/N</th>
+                        <th>Fee Description</th>
+                        <th>Category</th>
+                        <th class="amount">Amount (₦)</th>
+                    </tr>
+                </thead>
+
+                <tbody id="feeTableBody"></tbody>
+            </table>
+        </div>
+
+        <div id="emptyFees" class="empty hidden">
+            No school fees have been assigned to you
+            for this academic period.
+        </div>
+
+        <div class="total-box">
+            <span>TOTAL FEES PAYABLE</span>
+            <strong id="totalFees">₦0.00</strong>
+        </div>
+
+    </div>
+
+</div>
+
+<footer>
+    Delight Stardom Model School<br>
+    Chosen and Destined for Greatness
+</footer>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const $ = id => document.getElementById(id);
+
+    const db = window.dsmsSupabase;
+
+    const form = $("feeForm");
+    const pinInput = $("studentPin");
+    const submitButton = $("submitButton");
+    const message = $("message");
+
+    const verificationCard = $("verificationCard");
+    const feesCard = $("feesCard");
+
+    const backButton = $("backButton");
+    const refreshButton = $("refreshButton");
+
+    let studentId = "";
+    let loadedFees = false;
+
+    // ==========================================
+    // CHECK SUPABASE CONNECTION
+    // ==========================================
+
+    if (!db) {
+        showMessage(
+            "Supabase connection failed. Please contact the school administration.",
+            "error"
+        );
+        submitButton.disabled = true;
+        return;
+    }
+
+    // ==========================================
+    // GET STUDENT SESSION
+    // ==========================================
+
+    try {
+        const savedStudent = sessionStorage.getItem("dsmsStudent");
+
+        if (!savedStudent) {
+            showMessage(
+                "Student login information was not found. Please return to the student dashboard and log in again.",
+                "error"
+            );
+
+            submitButton.disabled = true;
+            return;
+        }
+
+        const student = JSON.parse(savedStudent);
+
+        studentId = String(student.student_id || "")
+            .trim()
+            .toUpperCase();
+
+        if (!studentId) {
+            showMessage(
+                "Your Student ID could not be identified. Please log in again.",
+                "error"
+            );
+
+            submitButton.disabled = true;
+            return;
+        }
+
+        $("studentId").textContent = studentId;
+        $("studentName").textContent =
+            student.full_name || "Student";
+
+        $("studentClass").textContent =
+            student.class_name || "Not available";
+
+    } catch (error) {
+        console.error("Student session error:", error);
+
+        showMessage(
+            "Unable to read your student information. Please log in again.",
+            "error"
+        );
+
+        submitButton.disabled = true;
+        return;
+    }
+
+    // ==========================================
+    // VERIFY PIN AND RETRIEVE FEES
+    // ==========================================
+
+    form.addEventListener("submit", async function (event) {
+
+        event.preventDefault();
+
+        const pin = pinInput.value.trim().toUpperCase();
+
+        if (!pin || !/^[A-Z]+$/.test(pin)) {
+            showMessage(
+                "Please enter your correct student PIN.",
+                "error"
+            );
+            return;
+        }
+
+        submitButton.disabled = true;
+        submitButton.textContent = "Verifying...";
+
+        showMessage("Verifying your details...", "success");
+
+        try {
+
+            const { data, error } =
+                await db.functions.invoke("bright-service", {
+                    body: {
+                        action: "student_fees",
+                        student_id: studentId,
+                        pin: pin
+                    }
+                });
+
+            if (error) {
+                console.error("Fee function error:", error);
+
+                throw new Error(
+                    "Unable to connect to the school fees service. Please try again."
+                );
+            }
+
+            if (!data || data.success !== true) {
+                showMessage(
+                    data?.message ||
+                    "Unable to retrieve your school fees.",
+                    "error"
+                );
+
+                return;
+            }
+
+            // ==================================
+            // DISPLAY VERIFIED STUDENT DETAILS
+            // ==================================
+
+            $("studentName").textContent =
+                data.student.full_name || "Student";
+
+            $("studentId").textContent =
+                data.student.student_id || studentId;
+
+            $("studentClass").textContent =
+                data.student.class_name || "Not available";
+
+            $("academicSession").textContent =
+                data.academic_session;
+
+            $("academicTerm").textContent =
+                data.term;
+
+            // ==================================
+            // DISPLAY FEE ITEMS
+            // ==================================
+
+            renderFees(data.fees || [], data.total_fees);
+
+            verificationCard.classList.add("hidden");
+            feesCard.classList.remove("hidden");
+
+            refreshButton.classList.remove("hidden");
+
+            pinInput.value = "";
+            loadedFees = true;
+
+        } catch (error) {
+
+            console.error("DSMS fees error:", error);
+
+            showMessage(
+                error.message ||
+                "An error occurred while retrieving your fees.",
+                "error"
+            );
+
+        } finally {
+
+            submitButton.disabled = false;
+            submitButton.textContent = "View My School Fees";
+        }
+
+    });
+
+    // ==========================================
+    // RENDER FEES
+    // ==========================================
+
+    function renderFees(fees, total) {
+
+        const tbody = $("feeTableBody");
+
+        tbody.innerHTML = "";
+
+        $("emptyFees").classList.add("hidden");
+
+        if (!fees.length) {
+
+            $("emptyFees").classList.remove("hidden");
+
+        } else {
+
+            fees.forEach((fee, index) => {
+
+                const row = document.createElement("tr");
+
+                const numberCell = document.createElement("td");
+                numberCell.textContent = index + 1;
+
+                const descriptionCell =
+                    document.createElement("td");
+
+                descriptionCell.textContent =
+                    fee.description || "Fee";
+
+                const categoryCell =
+                    document.createElement("td");
+
+                const category = document.createElement("span");
+
+                category.className =
+                    "fee-type " +
+                    (fee.fee_type === "special"
+                        ? "special"
+                        : "general");
+
+                category.textContent =
+                    fee.fee_type === "special"
+                        ? "Special"
+                        : "General";
+
+                categoryCell.appendChild(category);
+
+                const amountCell =
+                    document.createElement("td");
+
+                amountCell.className = "amount";
+
+                amountCell.textContent =
+                    formatMoney(fee.amount);
+
+                row.appendChild(numberCell);
+                row.appendChild(descriptionCell);
+                row.appendChild(categoryCell);
+                row.appendChild(amountCell);
+
+                tbody.appendChild(row);
+
+            });
+
+        }
+
+        $("totalFees").textContent =
+            formatMoney(total);
+
+    }
+
+    // ==========================================
+    // FORMAT NAIRA
+    // ==========================================
+
+    function formatMoney(amount) {
+
+        return "₦" + Number(amount || 0).toLocaleString(
+            "en-NG",
+            {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            }
+        );
+
+    }
+
+    // ==========================================
+    // DISPLAY MESSAGES
+    // ==========================================
+
+    function showMessage(text, type) {
+
+        message.textContent = text;
+
+        message.className = "message " + type;
+
+    }
+
+    // ==========================================
+    // REFRESH FEES
+    // ==========================================
+
+    refreshButton.addEventListener("click", function () {
+
+        if (!loadedFees) return;
+
+        feesCard.classList.add("hidden");
+        verificationCard.classList.remove("hidden");
+
+        refreshButton.classList.add("hidden");
+
+        showMessage(
+            "Please enter your PIN again to refresh your fees.",
+            "success"
+        );
+
+    });
+
+    // ==========================================
+    // BACK TO STUDENT DASHBOARD
+    // ==========================================
+
+    backButton.addEventListener("click", function () {
+
+        window.location.href = "student-dashboard.html";
+
+    });
+
+});
+</script>
+
+</body>
+</html>

@@ -1,4 +1,4 @@
-```html
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -276,8 +276,6 @@ footer{
 
 <main>
 
-<!-- ADMIN LOGIN -->
-
 <section class="login-box" id="loginSection">
 
   <h2>Administrator Login</h2>
@@ -317,8 +315,6 @@ footer{
 
 </section>
 
-<!-- ADMIN DASHBOARD -->
-
 <section class="dashboard hidden" id="dashboardSection">
 
   <div class="welcome">
@@ -331,8 +327,6 @@ footer{
       Logout
     </button>
   </div>
-
-  <!-- SCHOOL OVERVIEW -->
 
   <h3 class="section-title">School Overview</h3>
 
@@ -360,8 +354,6 @@ footer{
 
   </div>
 
-  <!-- STUDENT MANAGEMENT -->
-
   <h3 class="section-title">Student Management</h3>
 
   <div class="menu">
@@ -385,8 +377,6 @@ footer{
     </a>
 
   </div>
-
-  <!-- ACADEMIC MANAGEMENT -->
 
   <h3 class="section-title">Academic Management</h3>
 
@@ -412,8 +402,6 @@ footer{
 
   </div>
 
-  <!-- RESULTS MANAGEMENT -->
-
   <h3 class="section-title">Results Management</h3>
 
   <div class="menu">
@@ -437,27 +425,32 @@ footer{
     </a>
 
     <a href="approve-results.html" id="approveResultsLink">
-  <div class="symbol">✅</div>
-  <h3>Approve Results</h3>
-  <p>Review generated results and approve them before they become available to students and parents.</p>
-</a>
-    
-<a href="correct-results.html" id="correctResultsLink">
-  <div class="symbol">📝</div>
-  <h3>Edit / Correct Results</h3>
-  <p>View previously generated results, correct scores and manage approval status.</p>
-</a>
+      <div class="symbol">✅</div>
+      <h3>Approve Results</h3>
+      <p>Review generated results and approve them before they become available to students and parents.</p>
+    </a>
 
-<a href="individual-result.html" id="individualResultLink">
+    <a href="individual-result.html" id="individualResultLink">
       <div class="symbol">👤</div>
       <h3>Individual Student Results</h3>
       <p>Search for a student and view their generated result separately.</p>
     </a>
 
-
   </div>
 
-  <!-- ADMINISTRATION -->
+  <!-- SCHOOL FEES MANAGEMENT -->
+
+  <h3 class="section-title">School Fees Management</h3>
+
+  <div class="menu">
+
+    <a href="manage-school-fees.html" id="manageSchoolFeesLink">
+      <div class="symbol">💳</div>
+      <h3>Manage School Fees</h3>
+      <p>Create and edit class fees, add custom fee items and assign special fees to selected students.</p>
+    </a>
+
+  </div>
 
   <h3 class="section-title">Administration & Settings</h3>
 
@@ -477,8 +470,6 @@ footer{
 
   </div>
 
-  <!-- SYSTEM INFORMATION -->
-
   <div class="module-placeholder" id="moduleStatus">
     <h3>DSMS Results Management System</h3>
     <p>
@@ -495,12 +486,9 @@ footer{
   &copy; 2026 Delight Stardom Model School. All Rights Reserved.
 </footer>
 
-<!-- SUPABASE -->
-
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase.js"></script>
 <script src="admin.js"></script>
 
 </body>
 </html>
-```

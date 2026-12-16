@@ -1,0 +1,1335 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DSMS | Manage School Fees</title>
+
+<style>
+:root{
+  --navy:#10264b;
+  --navy2:#183967;
+  --gold:#d6ad45;
+  --bg:#f2f5fa;
+  --white:#fff;
+  --text:#17233d;
+  --muted:#667085;
+  --border:#e1e6ef;
+  --green:#16834b;
+  --red:#b42318;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+
+body{
+  font-family:Arial,sans-serif;
+  background:var(--bg);
+  color:var(--text);
+}
+
+header{
+  background:var(--navy);
+  color:white;
+  padding:20px 5%;
+  border-bottom:5px solid var(--gold);
+}
+
+header h1{font-size:21px;margin-bottom:6px}
+header p{font-size:13px;color:#f3d77e}
+
+main{
+  width:94%;
+  max-width:1150px;
+  margin:28px auto;
+}
+
+.topbar{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:15px;
+  margin-bottom:25px;
+}
+
+.topbar h2{color:var(--navy);font-size:24px}
+.topbar p{color:var(--muted);font-size:13px;margin-top:6px}
+
+.back-btn{
+  background:var(--navy);
+  color:white;
+  text-decoration:none;
+  padding:12px 18px;
+  border-radius:7px;
+  font-size:13px;
+  font-weight:bold;
+}
+
+.card{
+  background:white;
+  padding:24px;
+  border-radius:11px;
+  border:1px solid var(--border);
+  margin-bottom:22px;
+  box-shadow:0 3px 12px rgba(0,0,0,.035);
+}
+
+.card h3{
+  color:var(--navy);
+  font-size:18px;
+  margin-bottom:18px;
+}
+
+.grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(210px,1fr));
+  gap:16px;
+}
+
+label{
+  display:block;
+  font-size:13px;
+  font-weight:bold;
+  margin-bottom:8px;
+}
+
+input,select{
+  width:100%;
+  padding:13px;
+  border:1px solid #ccd3df;
+  border-radius:7px;
+  font-size:14px;
+  background:white;
+  color:var(--text);
+}
+
+input:focus,select:focus{
+  outline:none;
+  border-color:var(--navy2);
+}
+
+.field{margin-bottom:17px}
+
+button{
+  cursor:pointer;
+  border:none;
+  font-family:Arial,sans-serif;
+  font-weight:bold;
+  border-radius:7px;
+}
+
+.primary-btn{
+  background:var(--navy);
+  color:white;
+  padding:13px 20px;
+}
+
+.primary-btn:hover{background:var(--navy2)}
+
+.secondary-btn{
+  background:#e8edf5;
+  color:var(--navy);
+  padding:11px 16px;
+}
+
+.danger-btn{
+  background:#fff0ef;
+  color:var(--red);
+  padding:9px 13px;
+}
+
+.edit-btn{
+  background:#fff5dc;
+  color:#755300;
+  padding:9px 13px;
+}
+
+.small-btn{font-size:12px}
+
+.form-actions{
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap;
+  margin-top:10px;
+}
+
+.message{
+  margin:14px 0;
+  padding:12px;
+  border-radius:7px;
+  font-size:13px;
+  line-height:1.5;
+  display:none;
+}
+
+.message.success{
+  display:block;
+  background:#eaf8ef;
+  color:#126b3c;
+}
+
+.message.error{
+  display:block;
+  background:#fff0ef;
+  color:#a21d16;
+}
+
+.message.info{
+  display:block;
+  background:#edf3ff;
+  color:#183967;
+}
+
+.student-box{
+  background:#f7f9fc;
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:14px;
+  max-height:280px;
+  overflow-y:auto;
+}
+
+.student-box label{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:10px 5px;
+  border-bottom:1px solid var(--border);
+  font-weight:normal;
+  margin:0;
+  line-height:1.4;
+}
+
+.student-box input{
+  width:17px;
+  height:17px;
+  flex-shrink:0;
+}
+
+.student-tools{
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap;
+  margin-bottom:12px;
+}
+
+.student-tools button{
+  padding:8px 12px;
+  font-size:12px;
+}
+
+.hidden{display:none!important}
+
+.table-wrap{overflow-x:auto}
+
+table{
+  width:100%;
+  border-collapse:collapse;
+  min-width:650px;
+}
+
+th,td{
+  text-align:left;
+  padding:13px 12px;
+  border-bottom:1px solid var(--border);
+  font-size:13px;
+  vertical-align:middle;
+}
+
+th{
+  background:#f4f6fa;
+  color:var(--navy);
+  font-size:12px;
+}
+
+.type-tag{
+  display:inline-block;
+  padding:5px 9px;
+  border-radius:20px;
+  background:#edf3ff;
+  color:#183967;
+  font-size:11px;
+  font-weight:bold;
+}
+
+.type-tag.special{
+  background:#fff5dc;
+  color:#755300;
+}
+
+.amount{
+  font-weight:bold;
+  white-space:nowrap;
+}
+
+.total-panel{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:12px;
+  background:var(--navy);
+  color:white;
+  border-radius:9px;
+  padding:18px;
+  margin-top:18px;
+}
+
+.total-panel strong{
+  font-size:22px;
+  color:#f3d77e;
+}
+
+.empty{
+  text-align:center;
+  color:var(--muted);
+  padding:25px;
+  font-size:13px;
+}
+
+.note{
+  color:var(--muted);
+  font-size:12px;
+  line-height:1.6;
+  margin-top:8px;
+}
+
+footer{
+  text-align:center;
+  padding:25px;
+  color:var(--muted);
+  font-size:12px;
+}
+
+@media(max-width:600px){
+  .card{padding:17px}
+  .topbar h2{font-size:21px}
+  .total-panel strong{font-size:19px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>DELIGHT STARDOM MODEL SCHOOL</h1>
+  <p>Chosen and Destined for Greatness</p>
+</header>
+
+<main>
+
+  <div class="topbar">
+    <div>
+      <h2>Manage School Fees</h2>
+      <p>Create general fees and special fees for selected students.</p>
+    </div>
+
+    <a href="adml.html" class="back-btn">← Back to Dashboard</a>
+  </div>
+
+  <div id="message" class="message"></div>
+
+  <!-- PERIOD AND CLASS SELECTION -->
+
+  <section class="card">
+
+    <h3>1. Select Academic Period and Class</h3>
+
+    <div class="grid">
+
+      <div class="field">
+        <label for="periodSelect">Academic Session and Term</label>
+        <select id="periodSelect">
+          <option value="">Loading academic periods...</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="classSelect">Class</label>
+        <select id="classSelect">
+          <option value="">Loading classes...</option>
+        </select>
+      </div>
+
+    </div>
+
+    <p class="note">
+      Select the academic period and class before adding or editing fees.
+    </p>
+
+  </section>
+
+  <!-- ADD OR EDIT FEE -->
+
+  <section class="card" id="feeFormSection">
+
+    <h3 id="formHeading">2. Add a Fee Item</h3>
+
+    <form id="feeForm">
+
+      <div class="grid">
+
+        <div class="field">
+          <label for="feeDescription">Fee Description</label>
+          <input
+            type="text"
+            id="feeDescription"
+            placeholder="Example: Tuition Fee"
+            required
+          >
+        </div>
+
+        <div class="field">
+          <label for="feeAmount">Amount (₦)</label>
+          <input
+            type="number"
+            id="feeAmount"
+            min="0.01"
+            step="0.01"
+            placeholder="Enter amount"
+            required
+          >
+        </div>
+
+        <div class="field">
+          <label for="feeType">Fee Application</label>
+          <select id="feeType" required>
+            <option value="general">General Fee - All Students in Class</option>
+            <option value="special">Special Fee - Selected Students Only</option>
+          </select>
+        </div>
+
+      </div>
+
+      <!-- SPECIAL STUDENT ASSIGNMENT -->
+
+      <div id="specialStudentsSection" class="hidden">
+
+        <label>Select Students Who Should Pay This Fee</label>
+
+        <div class="student-tools">
+          <button type="button" class="secondary-btn" id="selectAllStudents">
+            Select All
+          </button>
+
+          <button type="button" class="secondary-btn" id="clearStudents">
+            Clear Selection
+          </button>
+        </div>
+
+        <div class="student-box" id="studentList">
+          <p class="empty">Select a class first.</p>
+        </div>
+
+        <p class="note">
+          Only the students ticked here will receive this special fee.
+        </p>
+
+      </div>
+
+      <div class="form-actions">
+
+        <button type="submit" class="primary-btn" id="saveFeeButton">
+          Save Fee Item
+        </button>
+
+        <button
+          type="button"
+          class="secondary-btn hidden"
+          id="cancelEditButton"
+        >
+          Cancel Editing
+        </button>
+
+      </div>
+
+    </form>
+
+  </section>
+
+  <!-- FEE ITEMS -->
+
+  <section class="card">
+
+    <h3>3. Fee Items for Selected Class</h3>
+
+    <div class="table-wrap">
+
+      <table>
+        <thead>
+          <tr>
+            <th>Fee Description</th>
+            <th>Amount</th>
+            <th>Application</th>
+            <th>Assigned Students</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+
+        <tbody id="feeTable">
+          <tr>
+            <td colspan="5" class="empty">
+              Select an academic period and class.
+            </td>
+          </tr>
+        </tbody>
+
+      </table>
+
+    </div>
+
+    <div class="total-panel">
+      <div>
+        <div style="font-size:12px;color:#dce5f5">
+          Total of General Fee Items
+        </div>
+        <strong id="generalTotal">₦0.00</strong>
+      </div>
+
+      <div>
+        <div style="font-size:12px;color:#dce5f5">
+          Number of Fee Items
+        </div>
+        <strong id="feeCount">0</strong>
+      </div>
+    </div>
+
+    <p class="note">
+      Special fees are added only to the selected students' individual totals.
+      They are not included in the general class total above.
+    </p>
+
+  </section>
+
+</main>
+
+<footer>
+  &copy; 2026 Delight Stardom Model School. All Rights Reserved.
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase.js"></script>
+
+<script>
+
+document.addEventListener("DOMContentLoaded", async function(){
+
+  const db = window.dsmsSupabase;
+  const $ = id => document.getElementById(id);
+
+  const message = $("message");
+  const periodSelect = $("periodSelect");
+  const classSelect = $("classSelect");
+  const feeForm = $("feeForm");
+  const feeDescription = $("feeDescription");
+  const feeAmount = $("feeAmount");
+  const feeType = $("feeType");
+  const feeTable = $("feeTable");
+  const studentList = $("studentList");
+
+  let periods = [];
+  let students = [];
+  let feeItems = [];
+  let editingFeeId = null;
+
+  function showMessage(text,type="info"){
+    message.textContent = text;
+    message.className = "message " + type;
+    message.style.display = "block";
+  }
+
+  function clearMessage(){
+    message.textContent = "";
+    message.className = "message";
+    message.style.display = "none";
+  }
+
+  function escapeHTML(value){
+    return String(value ?? "").replace(/[&<>"']/g,function(c){
+      return {
+        "&":"&amp;",
+        "<":"&lt;",
+        ">":"&gt;",
+        '"':"&quot;",
+        "'":"&#39;"
+      }[c];
+    });
+  }
+
+  function money(value){
+    return "₦" + Number(value || 0).toLocaleString(
+      "en-NG",
+      {minimumFractionDigits:2,maximumFractionDigits:2}
+    );
+  }
+
+  if(!db){
+    showMessage(
+      "Supabase connection not found. Check supabase.js.",
+      "error"
+    );
+    return;
+  }
+
+  // =========================================
+  // VERIFY ADMINISTRATOR
+  // =========================================
+
+  try{
+
+    const {data:sessionData,error:sessionError} =
+      await db.auth.getSession();
+
+    if(sessionError) throw sessionError;
+
+    const user = sessionData.session?.user;
+
+    if(!user){
+      location.href = "adml.html";
+      return;
+    }
+
+    const {data:admin,error:adminError} = await db
+      .from("admin_users")
+      .select("user_id")
+      .eq("user_id",user.id)
+      .maybeSingle();
+
+    if(adminError) throw adminError;
+
+    if(!admin){
+      await db.auth.signOut();
+      location.href = "adml.html";
+      return;
+    }
+
+  }catch(error){
+
+    showMessage(
+      "Administrator verification failed: " + error.message,
+      "error"
+    );
+
+    return;
+  }
+
+  // =========================================
+  // LOAD ACADEMIC PERIODS
+  // =========================================
+
+  async function loadPeriods(){
+
+    periodSelect.innerHTML =
+      '<option value="">Loading academic periods...</option>';
+
+    const {data,error} = await db
+      .from("academic_periods")
+      .select("id,academic_session,term,is_current")
+      .order("created_at",{ascending:false});
+
+    if(error) throw error;
+
+    periods = data || [];
+
+    periodSelect.innerHTML =
+      '<option value="">Select Academic Session and Term</option>';
+
+    periods.forEach(period=>{
+
+      const option = document.createElement("option");
+
+      option.value = period.id;
+
+      option.textContent =
+        period.academic_session + " - " + period.term +
+        (period.is_current ? " (Current)" : "");
+
+      periodSelect.appendChild(option);
+
+    });
+
+    const current = periods.find(p=>p.is_current);
+
+    if(current){
+      periodSelect.value = current.id;
+    }
+
+    if(!periods.length){
+      periodSelect.innerHTML =
+        '<option value="">No academic periods registered</option>';
+    }
+  }
+
+  // =========================================
+  // LOAD ACTIVE CLASSES
+  // =========================================
+
+  async function loadClasses(){
+
+    classSelect.innerHTML =
+      '<option value="">Loading classes...</option>';
+
+    const {data,error} = await db
+      .from("classes")
+      .select("id,class_name,is_active")
+      .eq("is_active",true)
+      .order("class_name");
+
+    if(error) throw error;
+
+    classSelect.innerHTML =
+      '<option value="">Select Class</option>';
+
+    (data || []).forEach(cls=>{
+
+      const option = document.createElement("option");
+
+      option.value = cls.class_name;
+      option.textContent = cls.class_name;
+
+      classSelect.appendChild(option);
+
+    });
+
+    if(!data || !data.length){
+      classSelect.innerHTML =
+        '<option value="">No active classes available</option>';
+    }
+  }
+
+  // =========================================
+  // LOAD STUDENTS IN SELECTED CLASS
+  // =========================================
+
+  async function loadStudents(){
+
+    const className = classSelect.value;
+
+    students = [];
+
+    studentList.innerHTML =
+      '<p class="empty">Loading students...</p>';
+
+    if(!className){
+      studentList.innerHTML =
+        '<p class="empty">Select a class first.</p>';
+      return;
+    }
+
+    const {data,error} = await db
+      .from("students")
+      .select("id,student_id,full_name,class_name,status,deleted_at")
+      .eq("class_name",className)
+      .is("deleted_at",null)
+      .order("full_name");
+
+    if(error) throw error;
+
+    students = data || [];
+
+    renderStudents();
+  }
+
+  // =========================================
+  // DISPLAY STUDENTS FOR SPECIAL FEES
+  // =========================================
+
+  function renderStudents(selectedIds=[]){
+
+    if(!students.length){
+
+      studentList.innerHTML =
+        '<p class="empty">No students found in this class.</p>';
+
+      return;
+    }
+
+    const selected = new Set(selectedIds.map(String));
+
+    studentList.innerHTML = students.map(student=>{
+
+      return `
+        <label>
+          <input
+            type="checkbox"
+            class="special-student"
+            value="${escapeHTML(student.id)}"
+            ${selected.has(String(student.id)) ? "checked" : ""}
+          >
+          <span>
+            ${escapeHTML(student.full_name)}
+            (${escapeHTML(student.student_id)})
+          </span>
+        </label>
+      `;
+
+    }).join("");
+  }
+
+  function selectedStudentIds(){
+
+    return Array.from(
+      document.querySelectorAll(".special-student:checked")
+    ).map(input=>input.value);
+  }
+
+  // =========================================
+  // SPECIAL FEE DISPLAY
+  // =========================================
+
+  function toggleSpecialStudents(){
+
+    const isSpecial = feeType.value === "special";
+
+    $("specialStudentsSection").classList.toggle(
+      "hidden",
+      !isSpecial
+    );
+
+  }
+
+  feeType.addEventListener("change",toggleSpecialStudents);
+
+  $("selectAllStudents").addEventListener("click",function(){
+
+    document.querySelectorAll(".special-student").forEach(input=>{
+      input.checked = true;
+    });
+
+  });
+
+  $("clearStudents").addEventListener("click",function(){
+
+    document.querySelectorAll(".special-student").forEach(input=>{
+      input.checked = false;
+    });
+
+  });
+
+  // =========================================
+  // SELECTED PERIOD DETAILS
+  // =========================================
+
+  function selectedPeriod(){
+
+    return periods.find(
+      p=>String(p.id) === String(periodSelect.value)
+    );
+  }
+
+  // =========================================
+  // LOAD FEE ITEMS
+  // =========================================
+
+  async function loadFeeItems(){
+
+    clearMessage();
+
+    const period = selectedPeriod();
+    const className = classSelect.value;
+
+    if(!period || !className){
+
+      feeTable.innerHTML =
+        '<tr><td colspan="5" class="empty">Select an academic period and class.</td></tr>';
+
+      updateTotals([]);
+      return;
+    }
+
+    feeTable.innerHTML =
+      '<tr><td colspan="5" class="empty">Loading fee items...</td></tr>';
+
+    const {data,error} = await db
+      .from("school_fee_items")
+      .select("*")
+      .eq("class_name",className)
+      .eq("academic_session",period.academic_session)
+      .eq("term",period.term)
+      .order("created_at",{ascending:true});
+
+    if(error) throw error;
+
+    feeItems = data || [];
+
+    let assignmentMap = {};
+
+    if(feeItems.length){
+
+      const feeIds = feeItems.map(item=>item.id);
+
+      const {data:assignments,error:assignmentError} = await db
+        .from("school_fee_students")
+        .select("fee_item_id,student_id")
+        .in("fee_item_id",feeIds);
+
+      if(assignmentError) throw assignmentError;
+
+      (assignments || []).forEach(record=>{
+
+        if(!assignmentMap[record.fee_item_id]){
+          assignmentMap[record.fee_item_id] = [];
+        }
+
+        assignmentMap[record.fee_item_id].push(record.student_id);
+
+      });
+
+    }
+
+    renderFeeItems(assignmentMap);
+    updateTotals(feeItems);
+
+  }
+
+  // =========================================
+  // DISPLAY FEE ITEMS
+  // =========================================
+
+  function renderFeeItems(assignmentMap={}){
+
+    if(!feeItems.length){
+
+      feeTable.innerHTML =
+        '<tr><td colspan="5" class="empty">No fee items have been added for this class and period.</td></tr>';
+
+      return;
+    }
+
+    feeTable.innerHTML = feeItems.map(item=>{
+
+      const assignedIds = assignmentMap[item.id] || [];
+
+      let assignedText = "All students";
+
+      if(item.fee_type === "special"){
+
+        const names = assignedIds.map(id=>{
+
+          const student = students.find(
+            s=>String(s.id) === String(id)
+          );
+
+          return student ? student.full_name : "Student";
+
+        });
+
+        assignedText = names.length
+          ? names.join(", ")
+          : "No students assigned";
+      }
+
+      return `
+        <tr>
+          <td>${escapeHTML(item.fee_description)}</td>
+
+          <td class="amount">${money(item.amount)}</td>
+
+          <td>
+            <span class="type-tag ${item.fee_type === "special" ? "special" : ""}">
+              ${item.fee_type === "special" ? "Special" : "General"}
+            </span>
+          </td>
+
+          <td>${escapeHTML(assignedText)}</td>
+
+          <td>
+            <button
+              type="button"
+              class="edit-btn small-btn"
+              data-edit="${escapeHTML(item.id)}"
+            >Edit</button>
+
+            <button
+              type="button"
+              class="danger-btn small-btn"
+              data-delete="${escapeHTML(item.id)}"
+            >Delete</button>
+          </td>
+        </tr>
+      `;
+
+    }).join("");
+
+    feeTable.querySelectorAll("[data-edit]").forEach(button=>{
+
+      button.addEventListener("click",function(){
+
+        editFee(this.dataset.edit);
+
+      });
+
+    });
+
+    feeTable.querySelectorAll("[data-delete]").forEach(button=>{
+
+      button.addEventListener("click",function(){
+
+        deleteFee(this.dataset.delete);
+
+      });
+
+    });
+
+  }
+
+  // =========================================
+  // GENERAL FEE TOTAL
+  // =========================================
+
+  function updateTotals(items){
+
+    const general = items.filter(
+      item=>item.fee_type === "general"
+    );
+
+    const total = general.reduce(
+      (sum,item)=>sum + Number(item.amount || 0),
+      0
+    );
+
+    $("generalTotal").textContent = money(total);
+    $("feeCount").textContent = items.length;
+
+  }
+
+  // =========================================
+  // RESET FORM
+  // =========================================
+
+  function resetForm(){
+
+    feeForm.reset();
+
+    editingFeeId = null;
+
+    $("formHeading").textContent = "2. Add a Fee Item";
+
+    $("saveFeeButton").textContent = "Save Fee Item";
+
+    $("cancelEditButton").classList.add("hidden");
+
+    $("specialStudentsSection").classList.add("hidden");
+
+  }
+
+  $("cancelEditButton").addEventListener("click",resetForm);
+
+  // =========================================
+  // EDIT EXISTING FEE
+  // =========================================
+
+  async function editFee(id){
+
+    clearMessage();
+
+    const item = feeItems.find(
+      record=>String(record.id) === String(id)
+    );
+
+    if(!item) return;
+
+    editingFeeId = item.id;
+
+    feeDescription.value = item.fee_description;
+    feeAmount.value = item.amount;
+    feeType.value = item.fee_type;
+
+    toggleSpecialStudents();
+
+    if(item.fee_type === "special"){
+
+      const {data,error} = await db
+        .from("school_fee_students")
+        .select("student_id")
+        .eq("fee_item_id",item.id);
+
+      if(error){
+        showMessage(error.message,"error");
+        return;
+      }
+
+      renderStudents((data || []).map(row=>row.student_id));
+
+    }
+
+    $("formHeading").textContent = "Edit Fee Item";
+
+    $("saveFeeButton").textContent = "Update Fee Item";
+
+    $("cancelEditButton").classList.remove("hidden");
+
+    $("feeFormSection").scrollIntoView({
+      behavior:"smooth",
+      block:"start"
+    });
+
+  }
+
+  // =========================================
+  // SAVE OR UPDATE FEE ITEM
+  // =========================================
+
+  feeForm.addEventListener("submit",async function(event){
+
+    event.preventDefault();
+
+    clearMessage();
+
+    const period = selectedPeriod();
+    const className = classSelect.value;
+
+    if(!period || !className){
+
+      showMessage(
+        "Please select an academic period and class first.",
+        "error"
+      );
+
+      return;
+    }
+
+    const description = feeDescription.value.trim();
+    const amount = Number(feeAmount.value);
+    const type = feeType.value;
+
+    if(!description){
+
+      showMessage("Enter a fee description.","error");
+      return;
+    }
+
+    if(!Number.isFinite(amount) || amount <= 0){
+
+      showMessage("Enter a valid fee amount greater than zero.","error");
+      return;
+    }
+
+    const assignedIds = type === "special"
+      ? selectedStudentIds()
+      : [];
+
+    if(type === "special" && !assignedIds.length){
+
+      showMessage(
+        "Select at least one student for this special fee.",
+        "error"
+      );
+
+      return;
+    }
+
+    const button = $("saveFeeButton");
+
+    button.disabled = true;
+    button.textContent = "Saving...";
+
+    try{
+
+      const feeData = {
+        class_name:className,
+        academic_session:period.academic_session,
+        term:period.term,
+        fee_description:description,
+        amount:amount,
+        fee_type:type,
+        updated_at:new Date().toISOString()
+      };
+
+      let savedItem;
+
+      if(editingFeeId){
+
+        const {data,error} = await db
+          .from("school_fee_items")
+          .update(feeData)
+          .eq("id",editingFeeId)
+          .select()
+          .single();
+
+        if(error) throw error;
+
+        savedItem = data;
+
+      }else{
+
+        const {data,error} = await db
+          .from("school_fee_items")
+          .insert(feeData)
+          .select()
+          .single();
+
+        if(error) throw error;
+
+        savedItem = data;
+
+      }
+
+      // REPLACE STUDENT ASSIGNMENTS
+
+      const {error:deleteAssignmentError} = await db
+        .from("school_fee_students")
+        .delete()
+        .eq("fee_item_id",savedItem.id);
+
+      if(deleteAssignmentError) throw deleteAssignmentError;
+
+      if(type === "special"){
+
+        const assignmentRows = assignedIds.map(studentId=>({
+          fee_item_id:savedItem.id,
+          student_id:studentId
+        }));
+
+        const {error:insertAssignmentError} = await db
+          .from("school_fee_students")
+          .insert(assignmentRows);
+
+        if(insertAssignmentError) throw insertAssignmentError;
+
+      }
+
+      showMessage(
+        editingFeeId
+          ? "Fee item updated successfully."
+          : "Fee item saved successfully.",
+        "success"
+      );
+
+      resetForm();
+
+      await loadFeeItems();
+
+    }catch(error){
+
+      showMessage(
+        "Could not save fee item: " + error.message,
+        "error"
+      );
+
+    }finally{
+
+      button.disabled = false;
+
+      button.textContent = editingFeeId
+        ? "Update Fee Item"
+        : "Save Fee Item";
+
+    }
+
+  });
+
+  // =========================================
+  // DELETE FEE ITEM
+  // =========================================
+
+  async function deleteFee(id){
+
+    const item = feeItems.find(
+      record=>String(record.id) === String(id)
+    );
+
+    if(!item) return;
+
+    const confirmed = confirm(
+      'Delete "' + item.fee_description + '"? This will also remove its special student assignments.'
+    );
+
+    if(!confirmed) return;
+
+    clearMessage();
+
+    try{
+
+      const {error} = await db
+        .from("school_fee_items")
+        .delete()
+        .eq("id",id);
+
+      if(error) throw error;
+
+      if(String(editingFeeId) === String(id)){
+        resetForm();
+      }
+
+      showMessage("Fee item deleted successfully.","success");
+
+      await loadFeeItems();
+
+    }catch(error){
+
+      showMessage(
+        "Could not delete fee item: " + error.message,
+        "error"
+      );
+
+    }
+
+  }
+
+  // =========================================
+  // PERIOD AND CLASS CHANGE
+  // =========================================
+
+  periodSelect.addEventListener("change",async function(){
+
+    resetForm();
+
+    try{
+      await loadFeeItems();
+    }catch(error){
+      showMessage(error.message,"error");
+    }
+
+  });
+
+  classSelect.addEventListener("change",async function(){
+
+    resetForm();
+
+    try{
+
+      await loadStudents();
+      await loadFeeItems();
+
+    }catch(error){
+
+      showMessage(error.message,"error");
+
+    }
+
+  });
+
+  // =========================================
+  // INITIAL LOAD
+  // =========================================
+
+  try{
+
+    await loadPeriods();
+    await loadClasses();
+
+    if(classSelect.value){
+      await loadStudents();
+    }
+
+    if(periodSelect.value && classSelect.value){
+      await loadFeeItems();
+    }
+
+  }catch(error){
+
+    showMessage(
+      "Page loading error: " + error.message,
+      "error"
+    );
+
+  }
+
+});
+
+</script>
+
+</body>
+</html>

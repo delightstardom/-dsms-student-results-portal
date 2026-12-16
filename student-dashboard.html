@@ -158,6 +158,62 @@ select {
     display: none !important;
 }
 
+/* STUDENT DASHBOARD HOME OPTIONS */
+
+.dashboard-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    margin-top: 20px;
+}
+
+.option-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-top: 5px solid var(--gold);
+    border-radius: 10px;
+    padding: 26px 18px;
+    text-align: center;
+}
+
+.option-card h3 {
+    color: var(--navy);
+    margin-bottom: 10px;
+    font-size: 19px;
+}
+
+.option-card p {
+    color: #667085;
+    font-size: 13px;
+    line-height: 1.5;
+    min-height: 40px;
+    margin-bottom: 18px;
+}
+
+.option-card button {
+    background: var(--navy);
+    color: white;
+    border: 0;
+    width: 100%;
+    max-width: 230px;
+}
+
+.back-button {
+    background: #667085;
+    color: white;
+    border: 0;
+}
+
+@media screen and (max-width: 600px) {
+    .dashboard-options {
+        grid-template-columns: 1fr;
+    }
+
+    .option-card {
+        padding: 20px 14px;
+    }
+}
+
 /* REPORT */
 
 .report {
@@ -311,7 +367,7 @@ th {
     -webkit-print-color-adjust: exact;
 }
 
-/* Seven result columns */
+/* SEVEN RESULT COLUMNS */
 
 th:nth-child(1),
 td:nth-child(1) {
@@ -479,9 +535,7 @@ footer {
     color: #667085;
 }
 
-/* ==================================
-   MOBILE PHONE DESIGN
-================================== */
+/* MOBILE PHONE DESIGN */
 
 @media screen and (max-width: 600px) {
 
@@ -768,9 +822,7 @@ footer {
     }
 }
 
-/* ==================================
-   A4 PRINT / SAVE AS PDF
-================================== */
+/* A4 PRINT / SAVE AS PDF */
 
 @page {
     size: A4 portrait;
@@ -807,6 +859,10 @@ footer {
         margin: 0 !important;
         box-shadow: none !important;
         border-radius: 0 !important;
+    }
+
+    #resultsView {
+        display: block !important;
     }
 
     #reportCard {
@@ -995,9 +1051,33 @@ footer {
 
 </section>
 
+<section class="panel no-print" id="studentHome">
+    <h2>Welcome to DSMS Student Portal</h2>
+    <p>Select the service you want to access.</p>
+
+    <div class="dashboard-options">
+        <div class="option-card">
+            <h3>Check Result</h3>
+            <p>View your approved examination results and print your report card.</p>
+            <button type="button" id="checkResultButton">Check Result</button>
+        </div>
+
+        <div class="option-card">
+            <h3>Check School Fees</h3>
+            <p>View the total school fees payable for your class, academic session and term.</p>
+            <button type="button" id="checkFeesButton">Check School Fees</button>
+        </div>
+    </div>
+</section>
+
+<div id="resultsView" class="hidden">
+
 <section class="panel no-print">
 
-    <h2>My Examination Results</h2>
+    <div class="dashboard-top">
+        <h2>My Examination Results</h2>
+        <button type="button" class="back-button" id="backToHomeButton">Back to Dashboard</button>
+    </div>
 
     <div class="controls">
 
@@ -1203,6 +1283,8 @@ footer {
 </div>
 </section>
 
+</div><!-- end resultsView -->
+
 </main>
 
 <footer>
@@ -1212,6 +1294,33 @@ footer {
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase.js"></script>
 <script src="student-dashboard.js"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const home = document.getElementById("studentHome");
+    const results = document.getElementById("resultsView");
+
+    document.getElementById("checkResultButton").addEventListener("click", function () {
+        home.classList.add("hidden");
+        results.classList.remove("hidden");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    document.getElementById("backToHomeButton").addEventListener("click", function () {
+        results.classList.add("hidden");
+        home.classList.remove("hidden");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    document.getElementById("checkFeesButton").addEventListener("click", function () {
+        window.location.href = "school-fees.html";
+    });
+
+    results.classList.add("hidden");
+    home.classList.remove("hidden");
+});
+</script>
 
 </body>
 </html>

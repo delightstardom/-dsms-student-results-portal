@@ -113,34 +113,67 @@ button:disabled{opacity:.6;cursor:not-allowed}
 
 .pin-area{
     max-width:430px;
-    margin:25px auto;
-    text-align:center;
+    margin:20px auto;
+    text-align:left;
 }
 
 .pin-area p{
     color:#647084;
     font-size:14px;
     line-height:1.6;
+    margin-bottom:18px;
+    text-align:center;
+}
+
+.field-group{
     margin-bottom:15px;
 }
 
-.pin-area input{
+.field-group label{
+    display:block;
+    font-size:13px;
+    font-weight:bold;
+    color:#26344d;
+    margin-bottom:7px;
+}
+
+.field-group input,
+.field-group select{
     width:100%;
-    padding:15px;
+    min-height:48px;
+    padding:13px;
     border:1px solid #ccd4e0;
     border-radius:7px;
-    font-size:17px;
+    background:white;
+    color:#172033;
+    font-size:15px;
+}
+
+.field-group input:focus,
+.field-group select:focus{
+    outline:2px solid #d6a928;
+    border-color:#0b1b3a;
+}
+
+.field-group input[type="password"]{
     text-align:center;
     letter-spacing:3px;
     text-transform:uppercase;
-    margin-bottom:12px;
-    min-height:48px;
+    font-size:17px;
+}
+
+.period-hint{
+    font-size:12px;
+    color:#647084;
+    margin-top:6px;
+    line-height:1.5;
 }
 
 .submit-button{
     width:100%;
     background:#0b1b3a;
     color:white;
+    margin-top:5px;
 }
 
 .message{
@@ -338,39 +371,21 @@ footer{
 /* TABLET */
 
 @media(max-width:700px){
-    .container{
-        margin:18px auto;
-    }
 
-    .card{
-        padding:18px;
-    }
+    .container{margin:18px auto}
+    .card{padding:18px}
+    .fee-table-wrap{display:none}
+    .mobile-fees{display:block}
 
-    .fee-table-wrap{
-        display:none;
-    }
-
-    .mobile-fees{
-        display:block;
-    }
 }
 
 /* MOBILE PHONES */
 
 @media(max-width:520px){
 
-    header{
-        padding:22px 12px;
-    }
-
-    header h1{
-        font-size:19px;
-        line-height:1.4;
-    }
-
-    header p{
-        font-size:12px;
-    }
+    header{padding:22px 12px}
+    header h1{font-size:19px;line-height:1.4}
+    header p{font-size:12px}
 
     .container{
         padding:0 11px 25px;
@@ -405,30 +420,12 @@ footer{
         gap:10px;
     }
 
-    .detail{
-        padding:13px;
-    }
+    .detail{padding:13px}
 
-    .detail strong{
-        font-size:14px;
-    }
+    .period{font-size:13px;padding:12px}
 
-    .period{
-        font-size:13px;
-        padding:12px;
-    }
-
-    .pin-area{
-        margin:18px auto;
-    }
-
-    .pin-area p{
-        font-size:13px;
-    }
-
-    .pin-area input{
-        font-size:16px;
-    }
+    .pin-area{margin:18px auto}
+    .pin-area p{font-size:13px}
 
     .total-box{
         flex-direction:column;
@@ -437,21 +434,11 @@ footer{
         gap:10px;
     }
 
-    .total-box span{
-        font-size:13px;
-    }
+    .total-box span{font-size:13px}
+    .total-box strong{font-size:25px}
 
-    .total-box strong{
-        font-size:25px;
-    }
-
-    .account-card{
-        padding:14px;
-    }
-
-    .account-card h3{
-        font-size:14px;
-    }
+    .account-card{padding:14px}
+    .account-card h3{font-size:14px}
 
     .account-number-row{
         flex-direction:column;
@@ -464,21 +451,14 @@ footer{
         padding:8px 0;
     }
 
-    .copy-button{
-        width:100%;
-    }
-
-    .payment-note{
-        font-size:12px;
-    }
+    .copy-button{width:100%}
+    .payment-note{font-size:12px}
 
     footer{
         font-size:11px;
         padding:18px 10px;
     }
 }
-
-/* VERY SMALL PHONES */
 
 @media(max-width:350px){
 
@@ -487,17 +467,10 @@ footer{
         padding-right:8px;
     }
 
-    .card{
-        padding:13px;
-    }
+    .card{padding:13px}
+    .account-number{font-size:20px}
+    .total-box strong{font-size:22px}
 
-    .account-number{
-        font-size:20px;
-    }
-
-    .total-box strong{
-        font-size:22px;
-    }
 }
 </style>
 </head>
@@ -514,13 +487,16 @@ footer{
 
 <div class="top-actions">
 <button class="back-button" id="backButton">← Back to Dashboard</button>
-<button class="refresh-button hidden" id="refreshButton">Refresh Fees</button>
+<button class="refresh-button hidden" id="refreshButton">Change Session / Term</button>
 </div>
+
+<!-- STUDENT INFORMATION -->
 
 <div class="card">
 <h2>School Fees Information</h2>
 
 <div class="student-details">
+
 <div class="detail">
 <small>Student Name</small>
 <strong id="studentName">Loading...</strong>
@@ -535,39 +511,86 @@ footer{
 <small>Class</small>
 <strong id="studentClass">Loading...</strong>
 </div>
+
 </div>
 
 <div class="period">
 <strong>Academic Session:</strong>
-<span id="academicSession">Not loaded</span>
+<span id="academicSessionDisplay">2026/2027</span>
 <br><br>
 <strong>Term:</strong>
-<span id="academicTerm">Not loaded</span>
+<span id="academicTermDisplay">Second Term</span>
 </div>
+
 </div>
+
+<!-- STUDENT VERIFICATION AND PERIOD SELECTION -->
 
 <div class="card" id="verificationCard">
-<h2>Student Verification</h2>
+
+<h2>View School Fees</h2>
 
 <div class="pin-area">
-<p>Enter your student PIN to securely view the school fees assigned to you.</p>
+
+<p>
+Select the academic session and term you want to check.
+Then enter your student PIN to view your fees.
+</p>
 
 <form id="feeForm">
-<input type="password" id="studentPin" placeholder="Enter Student PIN" autocomplete="off" required>
+
+<div class="field-group">
+<label for="sessionSelect">Academic Session</label>
+<input
+    type="text"
+    id="sessionSelect"
+    value="2026/2027"
+    placeholder="Example: 2026/2027"
+    pattern="[0-9]{4}/[0-9]{4}"
+    required
+>
+<div class="period-hint">
+Enter the academic session you want to view.
+</div>
+</div>
+
+<div class="field-group">
+<label for="termSelect">Select Term</label>
+<select id="termSelect" required>
+<option value="First Term">First Term</option>
+<option value="Second Term" selected>Second Term</option>
+<option value="Third Term">Third Term</option>
+</select>
+</div>
+
+<div class="field-group">
+<label for="studentPin">Student PIN</label>
+<input
+    type="password"
+    id="studentPin"
+    placeholder="Enter Student PIN"
+    autocomplete="off"
+    required
+>
+</div>
 
 <button type="submit" class="submit-button" id="submitButton">
 View My School Fees
 </button>
+
 </form>
 
 <div id="message" class="message"></div>
+
 </div>
 </div>
+
+<!-- FEE BREAKDOWN -->
 
 <div class="card hidden" id="feesCard">
+
 <h2>My School Fees Breakdown</h2>
 
-<!-- DESKTOP TABLE -->
 <div class="fee-table-wrap">
 <table>
 <thead>
@@ -582,23 +605,28 @@ View My School Fees
 </table>
 </div>
 
-<!-- MOBILE FEE CARDS -->
 <div class="mobile-fees" id="mobileFeeList"></div>
 
 <div id="emptyFees" class="empty hidden">
 No school fees have been assigned to you for this academic period.
+Please contact the school administration if you need assistance.
 </div>
 
 <div class="total-box">
 <span>TOTAL FEES PAYABLE</span>
 <strong id="totalFees">₦0.00</strong>
 </div>
+
 </div>
 
+<!-- BANK DETAILS -->
+
 <div class="card hidden" id="bankCard">
+
 <h2>School Account Details</h2>
 
 <div class="account-card">
+
 <h3>1. FIRST CITY MONUMENT BANK (FCMB)</h3>
 
 <span class="account-label">ACCOUNT NAME</span>
@@ -608,13 +636,16 @@ No school fees have been assigned to you for this academic period.
 
 <div class="account-number-row">
 <strong class="account-number">7596197016</strong>
-<button class="copy-button" type="button" onclick="copyAccount('7596197016',this)">
+<button class="copy-button" type="button"
+onclick="copyAccount('7596197016',this)">
 Copy Account Number
 </button>
 </div>
+
 </div>
 
 <div class="account-card">
+
 <h3>2. FIRST BANK</h3>
 
 <span class="account-label">ACCOUNT NAME</span>
@@ -624,10 +655,12 @@ Copy Account Number
 
 <div class="account-number-row">
 <strong class="account-number">2031537179</strong>
-<button class="copy-button" type="button" onclick="copyAccount('2031537179',this)">
+<button class="copy-button" type="button"
+onclick="copyAccount('2031537179',this)">
 Copy Account Number
 </button>
 </div>
+
 </div>
 
 <div class="payment-note">
@@ -635,7 +668,6 @@ Copy Account Number
 Please use the student's full name or Student ID as the payment reference when making payment. Kindly retain your transaction receipt for reference and confirmation by the school.
 </div>
 
-<div id="copyMessage" class="message"></div>
 </div>
 
 </div>
@@ -646,13 +678,18 @@ Chosen and Destined for Greatness
 </footer>
 
 <script>
+
 document.addEventListener("DOMContentLoaded",function(){
 
 const $ = id => document.getElementById(id);
+
 const db = window.dsmsSupabase;
 
 const form = $("feeForm");
 const pinInput = $("studentPin");
+const sessionInput = $("sessionSelect");
+const termSelect = $("termSelect");
+
 const submitButton = $("submitButton");
 const message = $("message");
 
@@ -666,28 +703,56 @@ const refreshButton = $("refreshButton");
 let studentId = "";
 let loadedFees = false;
 
+const DEFAULT_SESSION = "2026/2027";
+const DEFAULT_TERM = "Second Term";
+
+// ==========================================
+// SUPABASE CONNECTION
+// ==========================================
+
 if(!db){
-    showMessage("Supabase connection failed. Please contact the school administration.","error");
+
+    showMessage(
+        "Supabase connection failed. Please contact the school administration.",
+        "error"
+    );
+
     submitButton.disabled = true;
     return;
 }
+
+// ==========================================
+// GET STUDENT SESSION
+// ==========================================
 
 try{
 
     const savedStudent = sessionStorage.getItem("dsmsStudent");
 
     if(!savedStudent){
-        showMessage("Student login information was not found. Please return to the student dashboard and log in again.","error");
+
+        showMessage(
+            "Student login information was not found. Please return to the student dashboard and log in again.",
+            "error"
+        );
+
         submitButton.disabled = true;
         return;
     }
 
     const student = JSON.parse(savedStudent);
 
-    studentId = String(student.student_id || "").trim().toUpperCase();
+    studentId = String(student.student_id || "")
+        .trim()
+        .toUpperCase();
 
     if(!studentId){
-        showMessage("Your Student ID could not be identified. Please log in again.","error");
+
+        showMessage(
+            "Your Student ID could not be identified. Please log in again.",
+            "error"
+        );
+
         submitButton.disabled = true;
         return;
     }
@@ -699,12 +764,45 @@ try{
 }catch(error){
 
     console.error("Student session error:",error);
-    showMessage("Unable to read your student information. Please log in again.","error");
+
+    showMessage(
+        "Unable to read your student information. Please log in again.",
+        "error"
+    );
+
     submitButton.disabled = true;
     return;
 }
 
+// ==========================================
+// SET DEFAULT PERIOD
+// ==========================================
+
+sessionInput.value = DEFAULT_SESSION;
+termSelect.value = DEFAULT_TERM;
+
+updatePeriodDisplay();
+
+// ==========================================
+// UPDATE PERIOD DISPLAY
+// ==========================================
+
+function updatePeriodDisplay(){
+
+    $("academicSessionDisplay").textContent =
+        sessionInput.value.trim() || DEFAULT_SESSION;
+
+    $("academicTermDisplay").textContent =
+        termSelect.value || DEFAULT_TERM;
+
+}
+
+sessionInput.addEventListener("input",updatePeriodDisplay);
+termSelect.addEventListener("change",updatePeriodDisplay);
+
+// ==========================================
 // VERIFY STUDENT AND RETRIEVE FEES
+// ==========================================
 
 form.addEventListener("submit",async function(event){
 
@@ -712,7 +810,27 @@ form.addEventListener("submit",async function(event){
 
     const pin = pinInput.value.trim().toUpperCase();
 
+    const academicSession = sessionInput.value.trim();
+    const selectedTerm = termSelect.value;
+
+    if(!/^\d{4}\/\d{4}$/.test(academicSession)){
+
+        showMessage(
+            "Enter a valid academic session, for example 2026/2027.",
+            "error"
+        );
+
+        return;
+    }
+
+    if(!["First Term","Second Term","Third Term"].includes(selectedTerm)){
+
+        showMessage("Please select a valid academic term.","error");
+        return;
+    }
+
     if(!pin || !/^[A-Z]+$/.test(pin)){
+
         showMessage("Please enter your correct student PIN.","error");
         return;
     }
@@ -724,30 +842,57 @@ form.addEventListener("submit",async function(event){
 
     try{
 
-        const {data,error} = await db.functions.invoke("bright-service",{
-            body:{
-                action:"student_fees",
-                student_id:studentId,
-                pin:pin
+        const {data,error} = await db.functions.invoke(
+            "bright-service",
+            {
+                body:{
+                    action:"student_fees",
+                    student_id:studentId,
+                    pin:pin,
+                    academic_session:academicSession,
+                    term:selectedTerm
+                }
             }
-        });
+        );
 
         if(error){
+
             console.error("Fee function error:",error);
-            throw new Error("Unable to connect to the school fees service. Please try again.");
+
+            throw new Error(
+                "Unable to connect to the school fees service. Please try again."
+            );
         }
 
         if(!data || data.success !== true){
-            showMessage(data?.message || "Unable to retrieve your school fees.","error");
+
+            showMessage(
+                data?.message || "Unable to retrieve your school fees.",
+                "error"
+            );
+
             return;
         }
 
-        $("studentName").textContent = data.student.full_name || "Student";
-        $("studentId").textContent = data.student.student_id || studentId;
-        $("studentClass").textContent = data.student.class_name || "Not available";
+        // UPDATE STUDENT INFORMATION
 
-        $("academicSession").textContent = data.academic_session;
-        $("academicTerm").textContent = data.term;
+        $("studentName").textContent =
+            data.student.full_name || "Student";
+
+        $("studentId").textContent =
+            data.student.student_id || studentId;
+
+        $("studentClass").textContent =
+            data.student.class_name || "Not available";
+
+        // UPDATE SELECTED PERIOD
+
+        sessionInput.value = data.academic_session;
+        termSelect.value = data.term;
+
+        updatePeriodDisplay();
+
+        // DISPLAY FEES
 
         renderFees(data.fees || [],data.total_fees);
 
@@ -758,12 +903,19 @@ form.addEventListener("submit",async function(event){
         refreshButton.classList.remove("hidden");
 
         pinInput.value = "";
+
         loadedFees = true;
+
+        showMessage("","success");
 
     }catch(error){
 
         console.error("DSMS fees error:",error);
-        showMessage(error.message || "An error occurred while retrieving your fees.","error");
+
+        showMessage(
+            error.message || "An error occurred while retrieving your fees.",
+            "error"
+        );
 
     }finally{
 
@@ -774,7 +926,9 @@ form.addEventListener("submit",async function(event){
 
 });
 
+// ==========================================
 // DISPLAY FEE ITEMS
+// ==========================================
 
 function renderFees(fees,total){
 
@@ -794,7 +948,7 @@ function renderFees(fees,total){
 
         fees.forEach((fee,index)=>{
 
-            // DESKTOP TABLE ROW
+            // DESKTOP TABLE
 
             const row = document.createElement("tr");
 
@@ -805,6 +959,7 @@ function renderFees(fees,total){
             descriptionCell.textContent = fee.description || "Fee";
 
             const categoryCell = document.createElement("td");
+
             const category = document.createElement("span");
 
             category.className = "fee-type " +
@@ -816,6 +971,7 @@ function renderFees(fees,total){
             categoryCell.appendChild(category);
 
             const amountCell = document.createElement("td");
+
             amountCell.className = "amount";
             amountCell.textContent = formatMoney(fee.amount);
 
@@ -829,6 +985,7 @@ function renderFees(fees,total){
             // MOBILE FEE CARD
 
             const mobileCard = document.createElement("div");
+
             mobileCard.className = "mobile-fee";
 
             const top = document.createElement("div");
@@ -849,6 +1006,7 @@ function renderFees(fees,total){
             bottom.className = "mobile-fee-bottom";
 
             const type = document.createElement("span");
+
             type.className = "fee-type " +
                 (fee.fee_type === "special" ? "special" : "general");
 
@@ -856,6 +1014,7 @@ function renderFees(fees,total){
                 fee.fee_type === "special" ? "Special" : "General";
 
             const mobileAmount = document.createElement("strong");
+
             mobileAmount.className = "mobile-fee-amount";
             mobileAmount.textContent = formatMoney(fee.amount);
 
@@ -875,7 +1034,9 @@ function renderFees(fees,total){
 
 }
 
+// ==========================================
 // FORMAT NAIRA
+// ==========================================
 
 function formatMoney(amount){
 
@@ -886,16 +1047,27 @@ function formatMoney(amount){
 
 }
 
+// ==========================================
 // DISPLAY MESSAGE
+// ==========================================
 
 function showMessage(text,type){
 
     message.textContent = text;
+
+    if(!text){
+
+        message.className = "message";
+        return;
+    }
+
     message.className = "message " + type;
 
 }
 
-// REFRESH FEES
+// ==========================================
+// CHANGE SESSION / TERM
+// ==========================================
 
 refreshButton.addEventListener("click",function(){
 
@@ -903,15 +1075,28 @@ refreshButton.addEventListener("click",function(){
 
     feesCard.classList.add("hidden");
     bankCard.classList.add("hidden");
+
     verificationCard.classList.remove("hidden");
 
     refreshButton.classList.add("hidden");
 
-    showMessage("Please enter your PIN again to refresh your fees.","success");
+    showMessage(
+        "Select another academic session or term, then enter your PIN again.",
+        "success"
+    );
+
+    pinInput.value = "";
+
+    window.scrollTo({
+        top:verificationCard.offsetTop - 15,
+        behavior:"smooth"
+    });
 
 });
 
+// ==========================================
 // BACK TO DASHBOARD
+// ==========================================
 
 backButton.addEventListener("click",function(){
 
@@ -921,7 +1106,9 @@ backButton.addEventListener("click",function(){
 
 });
 
+// ==========================================
 // COPY BANK ACCOUNT NUMBER
+// ==========================================
 
 async function copyAccount(accountNumber,button){
 
@@ -936,6 +1123,7 @@ async function copyAccount(accountNumber,button){
         }else{
 
             const temporaryInput = document.createElement("textarea");
+
             temporaryInput.value = accountNumber;
             temporaryInput.style.position = "fixed";
             temporaryInput.style.opacity = "0";
@@ -944,6 +1132,7 @@ async function copyAccount(accountNumber,button){
             temporaryInput.select();
 
             const copied = document.execCommand("copy");
+
             temporaryInput.remove();
 
             if(!copied) throw new Error("Copy failed");
@@ -954,17 +1143,23 @@ async function copyAccount(accountNumber,button){
         button.disabled = true;
 
         setTimeout(function(){
+
             button.textContent = originalText;
             button.disabled = false;
+
         },1800);
 
     }catch(error){
 
-        alert("Unable to copy automatically. Please copy this account number: " + accountNumber);
+        alert(
+            "Unable to copy automatically. Please copy this account number: " +
+            accountNumber
+        );
 
     }
 
 }
+
 </script>
 
 </body>

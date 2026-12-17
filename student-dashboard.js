@@ -1,7 +1,10 @@
 
 document.addEventListener("DOMContentLoaded", function () {
 
-    "use strict";
+    // ==========================================
+    // DSMS STUDENT DASHBOARD
+    // RESULTS LOAD ONLY WHEN CHECK RESULT IS CLICKED
+    // ==========================================
 
     const $ = id => document.getElementById(id);
 
@@ -10,43 +13,44 @@ document.addEventListener("DOMContentLoaded", function () {
     const resultTable = $("resultTable");
     const message = $("message");
 
+    const checkResultButton = $("checkResultButton");
+    const backToHomeButton = $("backToHomeButton");
+    const logoutButton = $("logoutButton");
+    const printButton = $("printReportButton");
+
     let student = null;
     let allResults = [];
     let periods = [];
+    let resultStatus = "NOT_GENERATED";
+    let resultMessage = "";
 
-    // ==================================================
+    // ==========================================
     // CLASS TEACHER ASSIGNMENTS
-    // ==================================================
+    // ==========================================
 
     const teacherAssignments = {
-
         "KG ONE": "Mrs Samuel",
         "KG TWO": "Mrs Samuel",
-
         "NURSERY ONE": "Mrs Samuel",
         "NURSERY TWO": "Miss Eniola",
-
         "PRIMARY ONE": "Miss Eniola",
         "PRIMARY TWO": "Miss Esther",
         "PRIMARY FOUR": "Miss Keji",
-
         "JSS ONE": "Miss Esther",
         "JSS TWO": "Mr Alabi",
         "JSS THREE": "Mr Alabi",
-
         "SSS ONE": "Mr Afeez",
         "SSS TWO": "Mr Sodiq",
         "SSS THREE": "Mr Sodiq"
-
     };
 
-    // ==================================================
-    // NORMALISE CLASS NAMES
-    // ==================================================
+    // ==========================================
+    // NORMALISE CLASS NAME
+    // ==========================================
 
     function getClassKey(name) {
 
-        let key = String(name || "")
+        let value = String(name || "")
             .normalize("NFKC")
             .trim()
             .toUpperCase()
@@ -60,39 +64,39 @@ document.addEventListener("DOMContentLoaded", function () {
             "4": "FOUR"
         };
 
-        // Convert KG1, KG 1, SSS1, SSS 1, etc.
-        key = key.replace(
-            /^(KG|NURSERY|PRIMARY|JSS|SSS)\s*(1|2|3|4)$/,
+        value = value.replace(
+            /^(KG|NURSERY|PRIMARY|JSS|SSS)\s*(ONE|TWO|THREE|FOUR|1|2|3|4)$/,
             function (match, prefix, number) {
-                return prefix + " " + numberWords[number];
+                return prefix + " " +
+                    (numberWords[number] || number);
             }
         );
 
-        return key;
+        return value;
     }
 
-    // ==================================================
+    // ==========================================
     // GET CLASS TEACHER
-    // ==================================================
+    // ==========================================
 
     function getTeacherSignature(className) {
 
         const classKey = getClassKey(className);
 
-        const teacher = teacherAssignments[classKey] || "";
+        const signature = teacherAssignments[classKey] || "";
 
-        console.log("DSMS TEACHER SIGNATURE CHECK:", {
+        console.log("DSMS Teacher Lookup:", {
             originalClass: className,
             normalizedClass: classKey,
-            assignedTeacher: teacher || "NOT FOUND"
+            teacher: signature || "NOT FOUND"
         });
 
-        return teacher;
+        return signature;
     }
 
-    // ==================================================
-    // MESSAGES
-    // ==================================================
+    // ==========================================
+    // DISPLAY MESSAGES
+    // ==========================================
 
     function showMessage(text, type = "status") {
 
@@ -102,9 +106,9 @@ document.addEventListener("DOMContentLoaded", function () {
         message.className = "message " + type;
     }
 
-    // ==================================================
+    // ==========================================
     // SAFE HTML
-    // ==================================================
+    // ==========================================
 
     function escapeHTML(value) {
 
@@ -117,9 +121,9 @@ document.addEventListener("DOMContentLoaded", function () {
         })[char]);
     }
 
-    // ==================================================
-    // FORMAT SCORE
-    // ==================================================
+    // ==========================================
+    // FORMAT SCORES
+    // ==========================================
 
     function formatScore(value) {
 
@@ -134,9 +138,9 @@ document.addEventListener("DOMContentLoaded", function () {
             : "-";
     }
 
-    // ==================================================
-    // COMMENTS
-    // ==================================================
+    // ==========================================
+    // TEACHER'S COMMENTS
+    // ==========================================
 
     function getTeacherComment(average) {
 
@@ -158,6 +162,10 @@ document.addEventListener("DOMContentLoaded", function () {
         return "Your performance requires serious improvement. Be more committed to your studies and work closely with your teachers.";
     }
 
+    // ==========================================
+    // PRINCIPAL'S COMMENTS
+    // ==========================================
+
     function getPrincipalComment(average) {
 
         if (average >= 80)
@@ -178,9 +186,9 @@ document.addEventListener("DOMContentLoaded", function () {
         return "Your academic performance is below expectation. You must work harder, improve your commitment and seek guidance from your teachers.";
     }
 
-    // ==================================================
-    // RESET REPORT
-    // ==================================================
+    // ==========================================
+    // RESET REPORT CARD
+    // ==========================================
 
     function resetResult() {
 
@@ -209,7 +217,9 @@ document.addEventListener("DOMContentLoaded", function () {
 
             const element = $(id);
 
-            if (element) element.textContent = "-";
+            if (element) {
+                element.textContent = "-";
+            }
         });
 
         [
@@ -220,45 +230,22 @@ document.addEventListener("DOMContentLoaded", function () {
 
             const element = $(id);
 
-            if (element) element.textContent = "0";
-        });
-    }
-
-    // ==================================================
-    // LOGOUT
-    // ==================================================
-
-    const logoutButton = $("logoutButton");
-
-    if (logoutButton) {
-
-        logoutButton.addEventListener("click", function () {
-
-            if (!confirm("Are you sure you want to log out?")) {
-                return;
+            if (element) {
+                element.textContent = "0";
             }
-
-            sessionStorage.removeItem("dsmsStudent");
-            sessionStorage.removeItem("dsmsStudentResults");
-
-            window.location.replace("student-login.html");
         });
     }
 
-    // ==================================================
-    // CHECK STUDENT SESSION
-    // ==================================================
+    // ==========================================
+    // READ STUDENT LOGIN SESSION
+    // ==========================================
 
     try {
 
-        const savedStudent =
-            sessionStorage.getItem("dsmsStudent");
-
-        const savedResults =
-            sessionStorage.getItem("dsmsStudentResults");
+        const savedStudent = sessionStorage.getItem("dsmsStudent");
+        const savedResults = sessionStorage.getItem("dsmsStudentResults");
 
         if (!savedStudent) {
-
             window.location.replace("student-login.html");
             return;
         }
@@ -266,11 +253,7 @@ document.addEventListener("DOMContentLoaded", function () {
         student = JSON.parse(savedStudent);
         allResults = JSON.parse(savedResults || "[]");
 
-        if (
-            !student ||
-            !student.id ||
-            !student.student_id
-        ) {
+        if (!student || !student.id || !student.student_id) {
             throw new Error("Student account information is incomplete.");
         }
 
@@ -278,22 +261,16 @@ document.addEventListener("DOMContentLoaded", function () {
             throw new Error("Invalid result information.");
         }
 
-        // Use the student's actual saved class name.
-        const studentClass =
-            student.class_name ||
-            student.className ||
-            student.class ||
-            "";
+        // Optional status values, if the login page stores them.
 
-        console.log("DSMS STUDENT SESSION:", {
-            studentID: student.student_id,
-            studentName: student.full_name,
-            studentClass: studentClass
-        });
+        resultStatus =
+            sessionStorage.getItem("dsmsStudentResultStatus") ||
+            "NOT_GENERATED";
 
-        // ======================================
-        // STUDENT INFORMATION
-        // ======================================
+        resultMessage =
+            sessionStorage.getItem("dsmsStudentResultMessage") || "";
+
+        // SHOW STUDENT DETAILS
 
         $("welcomeName").textContent =
             student.full_name || "Student";
@@ -302,20 +279,42 @@ document.addEventListener("DOMContentLoaded", function () {
             student.student_id || "-";
 
         $("welcomeClass").textContent =
-            studentClass || "-";
+            student.class_name || "-";
 
-        // ======================================
         // APPROVED FULL-TERM RESULTS ONLY
-        // ======================================
 
         allResults = allResults.filter(result =>
             result.approved === true &&
             result.assessment_type === "full_term"
         );
 
-        // ======================================
-        // BUILD ACADEMIC PERIODS
-        // ======================================
+        // DO NOT SHOW RESULT WARNINGS HERE.
+        // THE PUPIL MUST CLICK CHECK RESULT FIRST.
+
+        resetResult();
+
+        if (periodSelect) {
+            periodSelect.innerHTML =
+                '<option value="">Click Check Result to view results</option>';
+        }
+
+        console.log("DSMS student dashboard opened successfully.");
+
+    } catch (error) {
+
+        console.error("Dashboard initialization error:", error);
+
+        showMessage(
+            "Unable to open dashboard: " + error.message,
+            "error"
+        );
+    }
+
+    // ==========================================
+    // BUILD ACADEMIC PERIODS
+    // ==========================================
+
+    function buildAcademicPeriods() {
 
         const periodMap = new Map();
 
@@ -338,6 +337,34 @@ document.addEventListener("DOMContentLoaded", function () {
 
         periods = Array.from(periodMap.values());
 
+        // SORT NEWEST SESSION FIRST
+
+        periods.sort((a, b) => {
+
+            const sessionA = Number(
+                String(a.academic_session).split("/")[0]
+            );
+
+            const sessionB = Number(
+                String(b.academic_session).split("/")[0]
+            );
+
+            if (sessionA !== sessionB) {
+                return sessionB - sessionA;
+            }
+
+            const termOrder = {
+                "First Term": 1,
+                "Second Term": 2,
+                "Third Term": 3
+            };
+
+            return (termOrder[b.term] || 0) -
+                   (termOrder[a.term] || 0);
+        });
+
+        if (!periodSelect) return;
+
         periodSelect.innerHTML =
             '<option value="">Select Academic Session / Term</option>';
 
@@ -352,50 +379,88 @@ document.addEventListener("DOMContentLoaded", function () {
 
             periodSelect.appendChild(option);
         });
+    }
 
-        // ======================================
-        // NO APPROVED RESULTS
-        // ======================================
+    // ==========================================
+    // CHECK RESULT BUTTON
+    // ==========================================
 
-        if (!periods.length) {
+    if (checkResultButton) {
+
+        checkResultButton.addEventListener("click", function () {
 
             resetResult();
 
-            showMessage(
-                "Your approved examination results are not available yet. Please check again later.",
-                "status"
-            );
+            // NO APPROVED RESULTS
 
-            return;
-        }
+            if (!allResults.length) {
 
-        // ======================================
-        // SELECT MOST RECENT AVAILABLE PERIOD
-        // ======================================
+                if (periodSelect) {
+                    periodSelect.innerHTML =
+                        '<option value="">No available result</option>';
+                }
 
-        periodSelect.selectedIndex = 1;
+                let displayMessage =
+                    "Your result has not yet been generated. Please check again later.";
 
-        loadStudentResult();
+                if (
+                    resultStatus === "PENDING_APPROVAL"
+                ) {
+                    displayMessage =
+                        resultMessage ||
+                        "Your result is awaiting approval. Please check again later.";
+                } else if (
+                    resultStatus === "ERROR"
+                ) {
+                    displayMessage =
+                        resultMessage ||
+                        "Unable to retrieve your result. Please try again later.";
+                } else if (
+                    resultStatus === "INVALID_RESULT_DATA"
+                ) {
+                    displayMessage =
+                        resultMessage ||
+                        "A result requires correction. Please contact the school administration.";
+                } else if (resultMessage) {
+                    displayMessage = resultMessage;
+                }
 
-    } catch (error) {
+                showMessage(displayMessage, "status");
 
-        console.error("Dashboard initialization error:", error);
+                return;
+            }
 
-        showMessage(
-            "Unable to open dashboard: " + error.message,
-            "error"
-        );
+            // RESULTS EXIST: BUILD PERIODS
+
+            buildAcademicPeriods();
+
+            if (!periods.length) {
+
+                showMessage(
+                    "No approved examination results are available for this period.",
+                    "status"
+                );
+
+                return;
+            }
+
+            // LOAD THE MOST RECENT PERIOD
+
+            periodSelect.value = periods[0].id;
+
+            loadStudentResult();
+        });
     }
 
-    // ==================================================
+    // ==========================================
     // LOAD STUDENT RESULT
-    // ==================================================
+    // ==========================================
 
     function loadStudentResult() {
 
         resetResult();
 
-        const periodId = periodSelect.value;
+        const periodId = periodSelect?.value;
 
         if (!periodId) {
 
@@ -407,13 +472,15 @@ document.addEventListener("DOMContentLoaded", function () {
             return;
         }
 
-        const period = periods.find(
-            p => p.id === periodId
-        );
+        const period = periods.find(p => p.id === periodId);
 
         if (!period) {
 
-            showMessage("Academic period not found.", "error");
+            showMessage(
+                "Academic period not found.",
+                "error"
+            );
+
             return;
         }
 
@@ -434,9 +501,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 return;
             }
 
-            // ==================================
             // VALIDATE SCORES
-            // ==================================
 
             for (const record of data) {
 
@@ -473,9 +538,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 }
             }
 
-            // ==================================
-            // CALCULATE SUMMARY
-            // ==================================
+            // CALCULATE TOTAL AND AVERAGE
 
             const overallTotal = data.reduce(
                 (sum, record) => sum + Number(record.score),
@@ -484,19 +547,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
             const average = overallTotal / data.length;
 
-            // ==================================
-            // STUDENT CLASS
-            // ==================================
-
-            const studentClass =
-                student.class_name ||
-                student.className ||
-                student.class ||
-                "";
-
-            // ==================================
             // STUDENT INFORMATION
-            // ==================================
 
             $("studentName").textContent =
                 student.full_name || "-";
@@ -505,7 +556,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 student.student_id || "-";
 
             $("studentClass").textContent =
-                studentClass || "-";
+                student.class_name || "-";
 
             $("academicSession").textContent =
                 period.academic_session;
@@ -519,29 +570,31 @@ document.addEventListener("DOMContentLoaded", function () {
             $("studentPosition").textContent =
                 data[0]?.class_position || "Not Available";
 
-            // ==================================
             // SUBJECT TABLE
-            // ==================================
 
-            resultTable.innerHTML = data.map((record, index) => {
+            resultTable.innerHTML = data.map((record, index) => `
 
-                return `
-                    <tr>
-                        <td>${index + 1}</td>
-                        <td>${escapeHTML(record.subject)}</td>
-                        <td>${formatScore(record.ca_score)}</td>
-                        <td>${formatScore(record.exam_score)}</td>
-                        <td><strong>${formatScore(record.score)}</strong></td>
-                        <td>${escapeHTML(record.grade)}</td>
-                        <td>${escapeHTML(record.remark)}</td>
-                    </tr>
-                `;
+                <tr>
+                    <td>${index + 1}</td>
 
-            }).join("");
+                    <td>${escapeHTML(record.subject)}</td>
 
-            // ==================================
+                    <td>${formatScore(record.ca_score)}</td>
+
+                    <td>${formatScore(record.exam_score)}</td>
+
+                    <td>
+                        <strong>${formatScore(record.score)}</strong>
+                    </td>
+
+                    <td>${escapeHTML(record.grade)}</td>
+
+                    <td>${escapeHTML(record.remark)}</td>
+                </tr>
+
+            `).join("");
+
             // SUMMARY
-            // ==================================
 
             $("subjectCount").textContent = data.length;
 
@@ -551,9 +604,7 @@ document.addEventListener("DOMContentLoaded", function () {
             $("averageScore").textContent =
                 average.toFixed(2);
 
-            // ==================================
             // COMMENTS
-            // ==================================
 
             $("teacherComment").textContent =
                 getTeacherComment(average);
@@ -561,38 +612,20 @@ document.addEventListener("DOMContentLoaded", function () {
             $("principalComment").textContent =
                 getPrincipalComment(average);
 
-            // ==================================
             // CLASS TEACHER SIGNATURE
-            // ==================================
-
-            const teacherSignatureElement =
-                $("teacherSignature");
 
             const teacherSignature =
-                getTeacherSignature(studentClass);
+                getTeacherSignature(student.class_name);
 
-            if (teacherSignatureElement) {
+            $("teacherSignature").textContent =
+                teacherSignature || "Teacher assignment not found";
 
-                teacherSignatureElement.textContent =
-                    teacherSignature || "Teacher assignment not found";
-
-            } else {
-
-                console.error(
-                    "DSMS: HTML element with ID teacherSignature was not found."
-                );
-            }
-
-            // ==================================
             // RESUMPTION DATE
-            // ==================================
 
             $("resumptionDate").textContent =
                 "Monday, 4th January, 2027";
 
-            // ==================================
             // DISPLAY REPORT
-            // ==================================
 
             reportCard.classList.remove("hidden");
 
@@ -614,30 +647,69 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
-    // ==================================================
+    // ==========================================
     // CHANGE ACADEMIC PERIOD
-    // ==================================================
+    // ==========================================
 
     if (periodSelect) {
 
-        periodSelect.addEventListener(
-            "change",
-            loadStudentResult
-        );
+        periodSelect.addEventListener("change", function () {
+
+            if (!allResults.length) return;
+
+            loadStudentResult();
+        });
     }
 
-    // ==================================================
-    // PRINT RESULT
-    // ==================================================
+    // ==========================================
+    // BACK TO DASHBOARD
+    // ==========================================
 
-    const printButton = $("printReportButton");
+    if (backToHomeButton) {
+
+        backToHomeButton.addEventListener("click", function () {
+
+            resetResult();
+
+            if (message) {
+                message.textContent = "";
+            }
+        });
+    }
+
+    // ==========================================
+    // LOGOUT
+    // ==========================================
+
+    if (logoutButton) {
+
+        logoutButton.addEventListener("click", function () {
+
+            if (!confirm("Are you sure you want to log out?")) {
+                return;
+            }
+
+            sessionStorage.removeItem("dsmsStudent");
+            sessionStorage.removeItem("dsmsStudentResults");
+            sessionStorage.removeItem("dsmsStudentResultStatus");
+            sessionStorage.removeItem("dsmsStudentResultMessage");
+
+            window.location.replace("student-login.html");
+        });
+    }
+
+    // ==========================================
+    // PRINT RESULT
+    // ==========================================
 
     if (printButton) {
 
         printButton.addEventListener("click", function () {
 
-            if (reportCard.classList.contains("hidden")) {
-
+            if (
+                !reportCard ||
+                reportCard.classList.contains("hidden")
+            ) {
                 showMessage(
                     "Load your result before printing.",
                     "error"
